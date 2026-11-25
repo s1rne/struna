@@ -20,6 +20,10 @@ import { HandTracker } from './vision/tracker';
 const HOLD_MODE_MS = 700;
 const HOLD_RECORD_MS = 1000;
 const TICK_MS = 110;
+// Ступени внутреннего разрешения картинки для автоподстройки под телефон.
+const QUALITY = [1, 0.8, 0.65, 0.5];
+const SLOW_FRAME_MS = 22;
+const FAST_FRAME_MS = 17.5;
 
 type Rgb = [number, number, number];
 
@@ -52,6 +56,8 @@ export class Stage {
   private lastSaved = '';
   private saveAt = 0;
   private audioInit: Promise<void> | null = null;
+  private quality = 0;
+  private perf = { sum: 0, n: 0, good: 0, changedAt: 0 };
 
   constructor(glCanvas: HTMLCanvasElement, overlayCanvas: HTMLCanvasElement) {
     this.strings = new StringSet(() => ({ w: this.W, h: this.H }));
@@ -419,10 +425,34 @@ export class Stage {
     }
     const dpr = window.devicePixelRatio || 1;
     // Бюджет около 2,4 млн пикселей на кадр: на телефонах с экраном 3x не греем GPU зря.
-    const scale = Math.min(dpr, 2, Math.sqrt(2.4e6 / (this.W * this.H)));
-    this.gl.resize(this.W, this.H, scale);
-    this.overlay.resize(this.W, this.H, Math.min(dpr, 2));
+    // Слабому телефону автоподстройка снижает внутреннее разрешение еще сильнее.
+    const q = QUALITY[this.quality];
+    const scale = Math.min(dpr, 2, Math.sqrt(2.4e6 / (this.W * this.H))) * q;
+    this.gl.resize(this.W, this.H, Math.max(0.75, scale));
+    this.overlay.resize(this.W, this.H, Math.max(1, Math.min(dpr, 2) * q));
     this.gestures.trash.pos = { x: this.W / 2, y: Math.max(96, this.H * 0.12) };
+  }
+
+  // Автоподстройка: если кадры не успевают (меньше 45 в секунду), разрешение картинки
+  // снижается на ступень; после 10 секунд с запасом пробует вернуть ступень обратно.
+  private adapt(now: number, interval: number) {
+    if (document.hidden || interval > 250) return;
+    const p = this.perf;
+    p.sum += interval;
+    if (++p.n < 60) return;
+    const avg = p.sum / p.n;
+    p.sum = 0;
+    p.n = 0;
+    if (now - p.changedAt < 3000) return;
+    if (avg > SLOW_FRAME_MS && this.quality < QUALITY.length - 1) {
+      this.quality++;
+      p.good = 0;
+    } else if (avg < FAST_FRAME_MS && this.quality > 0 && ++p.good >= 10) {
+      this.quality--;
+      p.good = 0;
+    } else return;
+    p.changedAt = now;
+    this.resize();
   }
 
   private videoFit(): VideoFit | null {
@@ -464,6 +494,7 @@ export class Stage {
   private frame(now: number) {
     requestAnimationFrame((t) => this.frame(t));
     const dt = Math.min(0.05, (now - this.last) / 1000);
+    this.adapt(now, now - this.last);
     this.last = now;
 
     const fit = this.videoFit();

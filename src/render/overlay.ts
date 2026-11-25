@@ -274,7 +274,7 @@ export class Overlay {
       c.stroke();
       if (!h.grip || !build) {
         c.fillStyle = 'rgba(255,255,255,0.92)';
-        for (const t of h.tips) {
+        for (const t of [L[4], L[8], L[12], L[16], L[20]]) {
           c.beginPath();
           c.arc(t.x, t.y, 3.2, 0, Math.PI * 2);
           c.fill();

@@ -155,6 +155,7 @@ export class GLRenderer {
   private h = 1;
   private uni = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
   private stripData = new Float32Array(0);
+  private videoTime = -1;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -219,7 +220,11 @@ export class GLRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.videoTex);
     if (hasVideo) {
       const v = f.video!;
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
+      // Кадр камеры копируется в видеокарту, только когда он новый: камера дает 30 кадров, экран больше.
+      if (v.currentTime !== this.videoTime) {
+        this.videoTime = v.currentTime;
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
+      }
       const { scale, ox, oy } = f.fit!;
       const vw = v.videoWidth * scale;
       const vh = v.videoHeight * scale;
