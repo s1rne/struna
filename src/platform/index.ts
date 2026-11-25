@@ -14,6 +14,7 @@ export const PLAY_PUBLISHED = false;
 interface NativePlugin {
   saveVideo(o: { path: string; name: string; mime: string }): Promise<{ uri: string }>;
   haptic(o: { kind: 'pluck' | 'snap' | 'mode' }): Promise<void>;
+  openSettings(): Promise<void>;
 }
 const Native = registerPlugin<NativePlugin>('Native');
 
@@ -137,6 +138,10 @@ export function onBack(fn: () => boolean) {
 export function onDeepLink(fn: (url: string) => void) {
   if (isNative) void App.addListener('appUrlOpen', (e) => fn(e.url));
   else fn(location.href);
+}
+
+export function openAppSettings() {
+  if (isNative) void Native.openSettings();
 }
 
 export const isAndroidBrowser = !isNative && /Android/i.test(navigator.userAgent);

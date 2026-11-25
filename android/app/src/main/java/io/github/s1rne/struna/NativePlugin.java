@@ -2,6 +2,8 @@ package io.github.s1rne.struna;
 
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Intent;
+import android.provider.Settings;
 import android.net.Uri;
 import android.os.Environment;
 import android.provider.MediaStore;
@@ -28,6 +30,15 @@ public class NativePlugin extends Plugin {
         int effect = "mode".equals(kind) ? HapticFeedbackConstants.CONFIRM : "snap".equals(kind) ? HapticFeedbackConstants.TEXT_HANDLE_MOVE : HapticFeedbackConstants.CLOCK_TICK;
         View view = getBridge().getWebView();
         view.post(() -> view.performHapticFeedback(effect));
+        call.resolve();
+    }
+
+    // Экран разрешений приложения: туда ведет кнопка, если доступ к камере запрещен навсегда.
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getContext().getPackageName(), null));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(intent);
         call.resolve();
     }
 

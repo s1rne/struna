@@ -1,3 +1,4 @@
+import type { GestureRecognizer } from '@mediapipe/tasks-vision';
 import { dist, type HandGesture, type HandInput, type Vec } from '../core/types';
 import { OneEuro } from './oneEuro';
 
@@ -13,6 +14,7 @@ const LOST_GRACE_MS = 220;
 const PREDICT_MS = 40;
 // Модели хватает уменьшенного кадра: меньше копировать в фоновый поток.
 const FRAME_W = 640;
+const WORKER_TIMEOUT_MS = 20000;
 
 const GESTURES: Record<string, HandGesture> = {
   Victory: 'victory',
@@ -45,6 +47,8 @@ export type ScreenMap = (x: number, y: number) => Vec;
 export class HandTracker {
   readonly video: HTMLVideoElement;
   private worker: Worker | null = null;
+  // Запасной путь: если фоновый поток не поднялся, распознавание идет в основном.
+  private local: GestureRecognizer | null = null;
   private ready: Promise<void> | null = null;
   private stream: MediaStream | null = null;
   private lastVideoTime = -1;
@@ -63,21 +67,67 @@ export class HandTracker {
 
   init(): Promise<void> {
     if (this.ready) return this.ready;
-    const base = new URL('.', document.baseURI).href;
-    const worker = new Worker(base + 'vision-worker.js');
-    this.worker = worker;
-    this.ready = new Promise((resolve, reject) => {
-      worker.onmessage = (e) => {
-        const m = e.data;
-        if (m.type === 'ready') resolve();
-        else if (m.type === 'error') reject(new Error(m.message));
-        else if (m.type === 'result') this.onResult(m.landmarks, m.gestures, m.ts);
-      };
-      worker.onerror = (e) => reject(new Error(e.message));
-    });
-    worker.postMessage({ type: 'init', base });
+    this.ready = this.startWorker().catch(() => this.startLocal());
     this.ready.catch(() => (this.ready = null));
     return this.ready;
+  }
+
+  private startWorker(): Promise<void> {
+    const base = new URL('.', document.baseURI).href;
+    const worker = new Worker(base + 'vision-worker.js');
+    let started = false;
+    const fail = () => {
+      worker.terminate();
+      if (this.worker === worker) this.worker = null;
+    };
+    return new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        fail();
+        reject(new Error('worker timeout'));
+      }, WORKER_TIMEOUT_MS);
+      worker.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === 'ready') {
+          clearTimeout(timer);
+          started = true;
+          this.worker = worker;
+          resolve();
+        } else if (m.type === 'error') {
+          clearTimeout(timer);
+          fail();
+          reject(new Error(m.message));
+        } else if (m.type === 'result') this.onResult(m.landmarks, m.gestures, m.ts);
+      };
+      worker.onerror = (e) => {
+        clearTimeout(timer);
+        fail();
+        // Поток упал уже во время игры: продолжаем в основном потоке, камера не гаснет.
+        if (started) void this.startLocal();
+        else reject(new Error(e.message));
+      };
+      worker.postMessage({ type: 'init', base });
+    });
+  }
+
+  private async startLocal() {
+    const { FilesetResolver, GestureRecognizer } = await import('@mediapipe/tasks-vision');
+    const base = new URL('.', document.baseURI).href;
+    const fileset = await FilesetResolver.forVisionTasks(base + 'wasm');
+    const make = (delegate: 'GPU' | 'CPU') =>
+      GestureRecognizer.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: base + 'models/gesture_recognizer.task', delegate },
+        runningMode: 'VIDEO',
+        numHands: 2,
+        minHandDetectionConfidence: 0.6,
+        minHandPresenceConfidence: 0.55,
+        minTrackingConfidence: 0.5,
+      });
+    try {
+      this.local = await make('GPU');
+    } catch {
+      this.local = await make('CPU');
+    }
+    this.busy = false;
   }
 
   async startCamera() {
@@ -87,6 +137,16 @@ export class HandTracker {
     });
     this.video.srcObject = this.stream;
     await this.video.play();
+  }
+
+  // После сворачивания Android забирает камеру: при возврате поток перезапускается.
+  async ensureCamera() {
+    const track = this.stream?.getVideoTracks()[0];
+    if (!this.stream || track?.readyState === 'live') {
+      if (this.video.paused && this.stream) await this.video.play().catch(() => {});
+      return;
+    }
+    await this.startCamera();
   }
 
   stopCamera() {
@@ -104,7 +164,16 @@ export class HandTracker {
   // очередь не копится, задержка не растет.
   update(now: number, map: ScreenMap): HandInput[] {
     this.map = map;
-    if (this.worker && this.running && !this.busy && this.video.currentTime !== this.lastVideoTime) {
+    if (this.local && this.running && this.video.currentTime !== this.lastVideoTime) {
+      this.lastVideoTime = this.video.currentTime;
+      const ts = Math.max(now, this.lastResultTs + 1);
+      const res = this.local.recognizeForVideo(this.video, ts);
+      this.onResult(
+        res.landmarks.map((hand) => hand.map((p) => [p.x, p.y, p.z] as Point3)),
+        res.gestures.map((g) => (g[0] ? [g[0].categoryName, g[0].score] : ['None', 0])),
+        ts,
+      );
+    } else if (this.worker && this.running && !this.busy && this.video.currentTime !== this.lastVideoTime) {
       this.lastVideoTime = this.video.currentTime;
       this.busy = true;
       const v = this.video;

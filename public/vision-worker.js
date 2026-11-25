@@ -2,7 +2,7 @@
 // Обычный (не модульный) воркер: MediaPipe подгружает свой загрузчик через importScripts.
 self.exports = {};
 self.module = { exports: self.exports };
-importScripts('wasm/vision_bundle.cjs');
+importScripts('wasm/vision_bundle.js');
 const { FilesetResolver, GestureRecognizer } = self.module.exports;
 
 let recognizer = null;

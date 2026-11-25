@@ -9,7 +9,7 @@ import { SONGS, SongGuide } from './core/songs';
 import { StringSet, fromSaved, toSaved, type Str, type StringSpec } from './core/strings';
 import { clamp, type HandInput } from './core/types';
 import { PointerInput } from './input/touch';
-import { WEB_URL, haptic, keepAwake, setHaptics } from './platform';
+import { WEB_URL, haptic, isNative, keepAwake, openAppSettings, setHaptics } from './platform';
 import { Recorder } from './record/recorder';
 import { GLRenderer, type StringDraw, type VideoFit } from './render/gl';
 import { lookById } from './render/looks';
@@ -89,6 +89,13 @@ export class Stage {
     this.recorder.onAutoStop = () => void this.stopRecording();
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || S.camera.value !== 'on') return;
+      this.tracker.ensureCamera().catch((e) => {
+        this.tracker.stopCamera();
+        this.cameraFailed((e as Error)?.name);
+      });
+    });
 
     const saved = S.savedLayout.value;
     if (saved) this.strings.replace(fromSaved(saved, this.W, this.H), this.tuning, -1000);
@@ -166,15 +173,42 @@ export class Stage {
   async enableCamera() {
     S.camera.value = 'loading';
     try {
-      await Promise.all([this.tracker.init(), this.initAudio()]);
+      await this.initAudio();
       await this.tracker.startCamera();
-      S.camera.value = 'on';
-      S.patch({ camera: true });
-      void keepAwake();
     } catch (e) {
-      const name = (e as Error)?.name;
-      S.camera.value = name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : 'error';
-      S.patch({ camera: false });
+      this.cameraFailed((e as Error)?.name);
+      return;
+    }
+    try {
+      await this.tracker.init();
+    } catch {
+      this.tracker.stopCamera();
+      S.camera.value = 'error';
+      S.showToast('Не загрузилось распознавание рук', 'Повторить', () => void this.enableCamera());
+      return;
+    }
+    S.camera.value = 'on';
+    S.patch({ camera: true });
+    // Запуск модели дает разовый рывок: автоподстройка его не учитывает.
+    this.perf.changedAt = performance.now() + 2000;
+    void keepAwake();
+  }
+
+  private cameraFailed(name: string | undefined) {
+    S.patch({ camera: false });
+    if (name === 'NotAllowedError' || name === 'SecurityError') {
+      S.camera.value = 'denied';
+      if (isNative) S.showToast('Нет доступа к камере', 'Открыть настройки', openAppSettings);
+      else S.showToast('Разрешите камеру в настройках сайта');
+    } else if (name === 'NotReadableError' || name === 'AbortError') {
+      S.camera.value = 'error';
+      S.showToast('Камера занята другим приложением', 'Повторить', () => void this.enableCamera());
+    } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+      S.camera.value = 'error';
+      S.showToast('Фронтальная камера не найдена');
+    } else {
+      S.camera.value = 'error';
+      S.showToast('Камера не запустилась', 'Повторить', () => void this.enableCamera());
     }
   }
 
