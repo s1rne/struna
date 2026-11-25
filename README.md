@@ -2,48 +2,47 @@
 
 **English** · [Русский](README.ru.md)
 
-Strings in the air in front of your webcam. Stretch a string between your hands, pinch its end to change the note, and run a finger through it to make it sound.
+An instrument you build yourself. Stretch strings with your fingers on the screen or with your hands in the air in front of the camera. Length sets the note, and every string can have its own sound, including one you record with the microphone.
 
-Demo: https://s1rne.github.io/struna/
+Web version: https://s1rne.github.io/struna/ · Android: Google Play (coming soon)
+
+## Features
+
+- **Build and Play modes.** Strings are created, stretched and moved only in Build mode. In Play mode fingers only play, so fingerpicking never spawns stray strings.
+- **Hands in the air.** MediaPipe Gesture Recognizer on device. Pinch both hands to stretch a string, run a finger through it to play. Hold ✌ to switch modes, hold 👍 to start recording.
+- **Touch.** Tap a string, swipe across for a strum, multi-touch chords.
+- **9 instruments on 3 sound engines:** physical plucked string (nylon, steel, harp, bass, sitar, koto), modal (kalimba, bell), subtractive synth pluck. Plus your own sounds from the mic or a file, with automatic trimming and root note detection.
+- **Presets and songs.** Guitar, harp, kalimba, bass and melody. Six public domain melodies with the next string highlighted.
+- **Video.** 9:16 MP4 with sound straight from the app, camera looks (Night, Film, Neon, Clean), share or save to gallery.
+- **Instrument links.** A link opens the same instrument in the app or in the browser.
 
 ## Running
 
 ```sh
 npm install
-npm run dev        # http://localhost:5190
-npm run build      # static build in dist/
+npm run dev            # http://localhost:5190
+npm run build          # static web build in dist/
+npx cap sync android   # copy the build into the Android project
+cd android && ./gradlew bundleRelease   # signed AAB, needs android/keystore.properties
 ```
 
-The camera only works on `localhost` or over HTTPS. Without a camera you can play with a mouse or touch.
+The camera works only on `localhost` or over HTTPS.
 
-## Gestures
+## Stack
 
-| Action | Camera | Mouse |
-|---|---|---|
-| Create a string | pinch with both hands in empty space and pull them apart, or pinch with one hand and drag | press and drag |
-| Play | move a finger through the string | move the cursor through it |
-| Change the note | pinch an end and pull | drag an end |
-| Move | pinch the middle | drag the middle |
-| Remove | carry it to the cross at the top, or squeeze it shorter than 60 px | same |
-
-Keys: `1`–`6` instrument, `M` sound, `V` camera, `H` help, `⌘Z` restore a removed string.
-
-The interface is in Russian.
-
-## How it works
-
-- **Hands.** MediaPipe Hand Landmarker (`@mediapipe/tasks-vision`) with the model in `public/models/hand_landmarker.task`, GPU first, CPU as fallback. Landmarks are smoothed with a One Euro filter. A pinch is measured in 3D relative to palm size, with hysteresis.
-- **Plucking.** A finger that crosses a string slowly drags it along and lets go after 14–40 px. A fast crossing sounds at once. When several strings are crossed in one frame, each is delayed by its crossing moment, so a strum does not collapse into a block chord.
-- **Pitch.** String length relative to the screen diagonal: half as long is an octave higher, 0.8 of the diagonal is E2. The note snaps to the selected scale. Stretching a ringing string bends its pitch smoothly.
-- **Sound.** An AudioWorklet running extended Karplus-Strong synthesis: a triangular pluck shape mixed with noise, a comb filter at the pluck position, and Hermite interpolation for smooth retuning. After that come body resonances on biquad filters, reverb on a generated impulse response, and a compressor. "Свой звук" (your own sound) plays an uploaded file, resampled per string; its root note is found by autocorrelation.
+TypeScript, Vite, Preact with signals, WebGL2, AudioWorklet, MediaPipe Tasks Vision, Capacitor 8 for Android (target API 36). Nothing leaves the device: no accounts, no analytics.
 
 ```
 src/
-  audio/        engine, string worklet, presets, sample loading
-  vision/       hand tracker, One Euro filter
-  input/        mouse and touch as virtual hands
-  interaction/  gestures: grab, stretch, pluck
-  model/        strings, geometry, persistence
-  music/        notes and scales
-  render/       canvas rendering
+  core/       strings, notes, scales, gestures, presets, songs, share codes
+  audio/      engine, voice worklet, instruments, own sounds library
+  vision/     hand and gesture tracker, One Euro smoothing
+  input/      touch and mouse
+  render/     WebGL frame and 2D overlay
+  record/     video recording
+  platform/   Android and browser differences
+  ui/         Preact screens and sheets
+android/      Capacitor project, gallery saving plugin
+docs/         product and marketing
+store/        Google Play listing, forms, release guide, graphics
 ```

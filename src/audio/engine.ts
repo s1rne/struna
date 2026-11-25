@@ -1,56 +1,53 @@
-import workletUrl from './pluck.worklet.ts?worker&url';
-import { PRESETS, SAMPLE_ID, type Preset } from './presets';
-import { loadSample, type LoadedSample } from './sample';
+import workletUrl from './voices.worklet.ts?worker&url';
+import { INSTRUMENTS, SAMPLE_PREFIX, instrumentById } from './instruments';
+import type { PlayableSound } from './library';
 
 export const MAX_VOICES = 32;
 const MASTER = 1.6;
+const SAMPLE_REVERB = 0.22;
 
 interface SampleVoice {
   src: AudioBufferSourceNode;
   gain: GainNode;
   startedAt: number;
   rate: number;
-  vel: number;
+  amp: number;
+  sound: PlayableSound;
 }
 
 export class AudioEngine {
   ctx!: AudioContext;
   private node!: AudioWorkletNode;
-  private bodyIn!: GainNode;
-  private bodyOut!: GainNode;
-  private bodyNodes: BiquadFilterNode[] = [];
   private sampleBus!: GainNode;
-  private dry!: GainNode;
-  private send!: GainNode;
-  private wet!: GainNode;
   private master!: GainNode;
+  private recordDest!: MediaStreamAudioDestinationNode;
   private synthEnv = new Float32Array(MAX_VOICES);
   private sampleVoices: (SampleVoice | null)[] = new Array(MAX_VOICES).fill(null);
-  readonly env = new Float32Array(MAX_VOICES);
-
-  preset: Preset = PRESETS[0];
-  mode: string = PRESETS[0].id;
-  sample: LoadedSample | null = null;
   private muted = false;
+  readonly env = new Float32Array(MAX_VOICES);
+  readonly sounds = new Map<string, PlayableSound>();
 
   async init() {
     const ctx = new AudioContext({ latencyHint: 'interactive' });
     this.ctx = ctx;
     await ctx.audioWorklet.addModule(workletUrl);
-    this.node = new AudioWorkletNode(ctx, 'pluck', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+    this.node = new AudioWorkletNode(ctx, 'voices', {
+      numberOfInputs: 0,
+      numberOfOutputs: INSTRUMENTS.length,
+      outputChannelCount: INSTRUMENTS.map(() => 2),
+    });
     this.node.port.onmessage = (e) => this.synthEnv.set(e.data as Float32Array);
+    this.node.port.postMessage({
+      type: 'instruments',
+      list: INSTRUMENTS.map((i) => ({ engine: i.engine, gain: i.gain, ks: 'ks' in i ? i.ks : undefined, modal: 'modal' in i ? i.modal : undefined, synth: 'synth' in i ? i.synth : undefined })),
+    });
 
-    this.bodyIn = ctx.createGain();
-    this.bodyOut = ctx.createGain();
-    this.sampleBus = ctx.createGain();
-    this.dry = ctx.createGain();
-    this.send = ctx.createGain();
-    this.wet = ctx.createGain();
-    this.master = ctx.createGain();
-    this.master.gain.value = MASTER;
-
+    const dry = ctx.createGain();
     const reverb = ctx.createConvolver();
     reverb.buffer = makeImpulse(ctx, 2.6);
+    const wet = ctx.createGain();
+    this.master = ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : MASTER;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14;
     comp.knee.value = 10;
@@ -58,124 +55,116 @@ export class AudioEngine {
     comp.attack.value = 0.003;
     comp.release.value = 0.2;
 
-    this.node.connect(this.bodyIn);
-    this.bodyOut.connect(this.dry);
-    this.sampleBus.connect(this.dry);
-    this.dry.connect(this.master);
-    this.dry.connect(this.send);
-    this.send.connect(reverb);
-    reverb.connect(this.wet);
-    this.wet.connect(this.master);
+    // Каждый инструмент: свой выход ворклета, свой корпус, своя доля реверберации.
+    INSTRUMENTS.forEach((inst, i) => {
+      let prev: AudioNode = ctx.createGain();
+      this.node.connect(prev, i);
+      for (const b of inst.body) {
+        const f = ctx.createBiquadFilter();
+        f.type = b.type;
+        f.frequency.value = b.freq;
+        if (b.q !== undefined) f.Q.value = b.q;
+        if (b.gain !== undefined) f.gain.value = b.gain;
+        prev.connect(f);
+        prev = f;
+      }
+      const send = ctx.createGain();
+      send.gain.value = inst.reverb;
+      prev.connect(dry);
+      prev.connect(send);
+      send.connect(reverb);
+    });
+
+    this.sampleBus = ctx.createGain();
+    const sampleSend = ctx.createGain();
+    sampleSend.gain.value = SAMPLE_REVERB;
+    this.sampleBus.connect(dry);
+    this.sampleBus.connect(sampleSend);
+    sampleSend.connect(reverb);
+
+    dry.connect(this.master);
+    reverb.connect(wet);
+    wet.connect(this.master);
     this.master.connect(comp);
     comp.connect(ctx.destination);
+    this.recordDest = ctx.createMediaStreamDestination();
+    comp.connect(this.recordDest);
+  }
 
-    this.applyPreset(this.preset);
+  get ready() {
+    return !!this.ctx;
   }
 
   resume() {
-    if (this.ctx.state !== 'running') void this.ctx.resume();
+    if (this.ctx && this.ctx.state !== 'running') void this.ctx.resume();
   }
 
   setMuted(m: boolean) {
     this.muted = m;
-    this.master.gain.setTargetAtTime(m ? 0 : MASTER, this.ctx.currentTime, 0.03);
+    if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : MASTER, this.ctx.currentTime, 0.03);
   }
 
-  get isMuted() {
-    return this.muted;
+  get recordStream(): MediaStream {
+    return this.recordDest.stream;
   }
 
-  setMode(id: string) {
-    this.mode = id;
-    if (id !== SAMPLE_ID) {
-      const p = PRESETS.find((x) => x.id === id) ?? PRESETS[0];
-      this.preset = p;
-      this.applyPreset(p);
-    } else {
-      this.send.gain.setTargetAtTime(0.22, this.ctx.currentTime, 0.05);
-    }
+  transposeOf(inst: string): number {
+    return instrumentById(inst)?.transpose ?? 0;
   }
 
-  get transpose() {
-    return this.mode === SAMPLE_ID ? 0 : this.preset.transpose;
-  }
-
-  private applyPreset(p: Preset) {
-    const { t60, damping, hardness, noise, buzz, gain } = p;
-    this.node.port.postMessage({ type: 'params', params: { t60, damping, hardness, noise, buzz, gain } });
-
-    this.bodyIn.disconnect();
-    for (const n of this.bodyNodes) n.disconnect();
-    this.bodyNodes = p.body.map((b) => {
-      const f = this.ctx.createBiquadFilter();
-      f.type = b.type;
-      f.frequency.value = b.freq;
-      if (b.q !== undefined) f.Q.value = b.q;
-      if (b.gain !== undefined) f.gain.value = b.gain;
-      return f;
-    });
-    let prev: AudioNode = this.bodyIn;
-    for (const n of this.bodyNodes) {
-      prev.connect(n);
-      prev = n;
-    }
-    prev.connect(this.bodyOut);
-    this.send.gain.setTargetAtTime(p.reverb, this.ctx.currentTime, 0.05);
-  }
-
-  async loadSampleFile(file: File) {
-    this.sample = await loadSample(this.ctx, file);
-    return this.sample;
-  }
-
-  pluck(voice: number, freq: number, vel: number, pos: number, pan: number) {
-    if (this.mode === SAMPLE_ID) {
-      this.pluckSample(voice, freq, vel, pan);
+  pluck(voice: number, inst: string, freq: number, vel: number, pos: number, pan: number) {
+    if (!this.ctx) return;
+    if (inst.startsWith(SAMPLE_PREFIX)) {
+      this.node.port.postMessage({ type: 'stop', voice });
+      this.pluckSample(voice, inst.slice(SAMPLE_PREFIX.length), freq, vel, pan);
       return;
     }
-    this.node.port.postMessage({ type: 'pluck', voice, freq, vel, pos, pan });
+    const idx = INSTRUMENTS.findIndex((i) => i.id === inst);
+    if (idx < 0) return;
+    this.fadeSample(voice, 0.03);
+    this.node.port.postMessage({ type: 'pluck', voice, inst: idx, freq, vel, pos, pan });
   }
 
   retune(voice: number, freq: number) {
-    if (this.mode === SAMPLE_ID) {
-      const v = this.sampleVoices[voice];
-      if (v && this.sample) {
-        v.rate = freq / this.sample.rootFreq;
-        v.src.playbackRate.setTargetAtTime(v.rate, this.ctx.currentTime, 0.02);
-      }
-      return;
+    if (!this.ctx) return;
+    const v = this.sampleVoices[voice];
+    if (v) {
+      v.rate = freq / v.sound.rootFreq;
+      v.src.playbackRate.setTargetAtTime(v.rate, this.ctx.currentTime, 0.02);
     }
     this.node.port.postMessage({ type: 'retune', voice, freq });
   }
 
   damp(voice: number) {
+    if (!this.ctx) return;
     this.node.port.postMessage({ type: 'damp', voice });
     this.fadeSample(voice, 0.06);
   }
 
   stop(voice: number) {
+    if (!this.ctx) return;
     this.node.port.postMessage({ type: 'stop', voice });
     this.fadeSample(voice, 0.02);
   }
 
-  private pluckSample(voice: number, freq: number, vel: number, pan: number) {
-    const s = this.sample;
-    if (!s) return;
+  private pluckSample(voice: number, id: string, freq: number, vel: number, pan: number) {
+    const sound = this.sounds.get(id);
+    if (!sound) return;
     this.fadeSample(voice, 0.03);
     const t = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
-    src.buffer = s.buffer;
-    const rate = freq / s.rootFreq;
+    src.buffer = sound.buffer;
+    const rate = freq / sound.rootFreq;
     src.playbackRate.value = rate;
-    const g = this.ctx.createGain();
+    const gain = this.ctx.createGain();
     const amp = 0.15 + 0.85 * vel * vel;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(amp, t + 0.004);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(amp, t + 0.004);
     const p = this.ctx.createStereoPanner();
     p.pan.value = pan;
-    src.connect(g).connect(p).connect(this.sampleBus);
-    src.start(t, s.start);
-    const sv: SampleVoice = { src, gain: g, startedAt: t, rate, vel: amp };
+    src.connect(gain).connect(p).connect(this.sampleBus);
+    src.start(t);
+    const sv: SampleVoice = { src, gain, startedAt: t, rate, amp, sound };
     this.sampleVoices[voice] = sv;
     src.onended = () => {
       if (this.sampleVoices[voice] === sv) this.sampleVoices[voice] = null;
@@ -196,14 +185,14 @@ export class AudioEngine {
 
   // Огибающая каждого голоса для анимации струн.
   updateEnv() {
-    const s = this.sample;
+    if (!this.ctx) return;
     const now = this.ctx.currentTime;
     for (let i = 0; i < MAX_VOICES; i++) {
       let e = this.synthEnv[i] * 2.2;
       const v = this.sampleVoices[i];
-      if (v && s) {
-        const k = Math.floor(((now - v.startedAt) * v.rate) / s.hop);
-        e = Math.max(e, k < s.envelope.length ? s.envelope[k] * v.vel : 0);
+      if (v) {
+        const k = Math.floor(((now - v.startedAt) * v.rate) / v.sound.hop);
+        e = Math.max(e, k < v.sound.envelope.length ? v.sound.envelope[k] * v.amp : 0);
       }
       this.env[i] = Math.min(1, e);
     }
@@ -222,8 +211,7 @@ function makeImpulse(ctx: BaseAudioContext, seconds: number): AudioBuffer {
       // С течением хвоста шум темнеет, как в настоящем зале.
       const k = 0.15 + 0.8 * t;
       lp = (1 - k) * (Math.random() * 2 - 1) + k * lp;
-      const pre = i < sr * 0.012 ? 0 : 1;
-      d[i] = lp * Math.pow(1 - t, 3.2) * pre;
+      d[i] = i < sr * 0.012 ? 0 : lp * Math.pow(1 - t, 3.2);
     }
   }
   return buf;
