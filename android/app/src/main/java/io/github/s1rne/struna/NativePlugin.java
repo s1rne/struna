@@ -5,6 +5,8 @@ import android.content.ContentValues;
 import android.net.Uri;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -15,10 +17,21 @@ import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-// Сохраняет готовый ролик в галерею, альбом Movies/Струна. Разрешения не нужны:
-// с Android 10 приложение пишет в MediaStore свои файлы без запроса.
-@CapacitorPlugin(name = "MediaSaver")
-public class MediaSaverPlugin extends Plugin {
+// Нативные мелочи: отклик касания и сохранение роликов в галерею.
+@CapacitorPlugin(name = "Native")
+public class NativePlugin extends Plugin {
+
+    // Системный отклик касания, как у клавиатуры: четкий и работает в беззвучном режиме.
+    @PluginMethod
+    public void haptic(PluginCall call) {
+        String kind = call.getString("kind", "pluck");
+        int effect = "mode".equals(kind) ? HapticFeedbackConstants.CONFIRM : "snap".equals(kind) ? HapticFeedbackConstants.TEXT_HANDLE_MOVE : HapticFeedbackConstants.CLOCK_TICK;
+        View view = getBridge().getWebView();
+        view.post(() -> view.performHapticFeedback(effect));
+        call.resolve();
+    }
+
+    // Ролик в галерею, альбом Movies/Струна. С Android 10 разрешение для этого не нужно.
 
     @PluginMethod
     public void saveVideo(PluginCall call) {

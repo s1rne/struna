@@ -87,7 +87,8 @@ export class Stage {
     const saved = S.savedLayout.value;
     if (saved) this.strings.replace(fromSaved(saved, this.W, this.H), this.tuning, -1000);
     S.stringCount.value = this.strings.alive.length;
-    S.mode.value = this.strings.alive.length ? 'play' : 'build';
+    // Приложение всегда открывается в Сборке: сразу можно создавать и двигать струны.
+    S.mode.value = 'build';
     this.gestures.setMode(S.mode.value);
     setHaptics(S.settings.value.haptics);
     void this.loadSounds();

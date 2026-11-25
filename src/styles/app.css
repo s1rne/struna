@@ -401,7 +401,7 @@ button {
   transition: transform 0.35s var(--spring);
 }
 
-.modes.build .thumb {
+.modes.play .thumb {
   transform: translateX(100%);
 }
 
@@ -584,6 +584,7 @@ button {
 
 .sheet-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 4px 20px calc(var(--safe-b) + 18px);
   overscroll-behavior: contain;

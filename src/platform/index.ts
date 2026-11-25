@@ -1,7 +1,6 @@
 import { App } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
 
 // Различия Android-приложения и браузера собраны здесь, остальной код о них не знает.
@@ -12,10 +11,11 @@ export const PLAY_URL = 'https://play.google.com/store/apps/details?id=io.github
 // Включить после публикации в Google Play: на веб-версии появится кнопка установки.
 export const PLAY_PUBLISHED = false;
 
-interface MediaSaverPlugin {
+interface NativePlugin {
   saveVideo(o: { path: string; name: string; mime: string }): Promise<{ uri: string }>;
+  haptic(o: { kind: 'pluck' | 'snap' | 'mode' }): Promise<void>;
 }
-const MediaSaver = registerPlugin<MediaSaverPlugin>('MediaSaver');
+const Native = registerPlugin<NativePlugin>('Native');
 
 const CHUNK = 768 * 1024;
 
@@ -74,7 +74,7 @@ export async function saveVideo(blob: Blob, name: string): Promise<void> {
   if (isNative) {
     const { path } = await writeCache(blob, name);
     const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
-    await MediaSaver.saveVideo({ path: uri, name, mime: blob.type || 'video/mp4' });
+    await Native.saveVideo({ path: uri, name, mime: blob.type || 'video/mp4' });
     return;
   }
   download(blob, name);
@@ -109,7 +109,7 @@ export function setHaptics(on: boolean) {
 export function haptic(kind: 'pluck' | 'snap' | 'mode') {
   if (!hapticsOn) return;
   if (isNative) {
-    void Haptics.impact({ style: kind === 'mode' ? ImpactStyle.Medium : ImpactStyle.Light });
+    void Native.haptic({ kind });
   } else if ('vibrate' in navigator && matchMedia('(pointer: coarse)').matches) {
     navigator.vibrate(kind === 'mode' ? 18 : 6);
   }

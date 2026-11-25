@@ -157,11 +157,11 @@ function Dock() {
       </button>
       <div class={'modes ' + m} role="group" aria-label="Режим">
         <span class="thumb" />
-        <button aria-pressed={m === 'play'} onClick={() => stage.setMode('play')}>
-          Игра
-        </button>
         <button aria-pressed={m === 'build'} onClick={() => stage.setMode('build')}>
           Сборка
+        </button>
+        <button aria-pressed={m === 'play'} onClick={() => stage.setMode('play')}>
+          Игра
         </button>
       </div>
       <button class="round" style={{ width: 48, height: 48 }} onClick={() => (S.sheet.value = 'layouts')} aria-label="Наборы и песни">

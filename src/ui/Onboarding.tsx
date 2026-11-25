@@ -12,6 +12,7 @@ export function Onboarding() {
 
   const finish = () => {
     if (!S.stringCount.value) stage.applyPreset('harp');
+    stage.setMode('build');
     setLeaving(true);
     setTimeout(() => S.patch({ onboarded: true }), 380);
   };
