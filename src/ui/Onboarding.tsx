@@ -37,7 +37,7 @@ export function Onboarding() {
           <path class="s1" d="M10 60 Q200 60 390 60" />
           <path class="s2" d="M10 60 Q200 60 390 60" transform="translate(0 34)" />
         </svg>
-        <h1>Струна</h1>
+        <h1>Struna</h1>
         {step === 0 ? (
           <>
             <p class="lead">Инструмент, который вы строите сами. Натяните струны пальцами или руками в воздухе. Длина задает ноту, звук выбираете вы.</p>

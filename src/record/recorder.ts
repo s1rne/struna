@@ -67,7 +67,7 @@ export class Recorder {
     c.font = `500 ${34 * u}px "Cormorant Garamond", Georgia, serif`;
     c.fillStyle = '#ece6da';
     c.textBaseline = 'middle';
-    c.fillText('Струна', W - 182 * u, H - 81 * u);
+    c.fillText('Struna', W - 182 * u, H - 81 * u);
     c.globalAlpha = 1;
   }
 

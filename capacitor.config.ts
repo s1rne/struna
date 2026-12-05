@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'io.github.s1rne.struna',
-  appName: 'Струна',
+  appName: 'Struna',
   webDir: 'dist',
   backgroundColor: '#050507',
   android: {

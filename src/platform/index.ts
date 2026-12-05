@@ -52,7 +52,7 @@ export async function shareVideo(blob: Blob, name: string, text: string): Promis
   if (isNative) {
     const { uri } = await writeCache(blob, name);
     try {
-      await Share.share({ title: 'Струна', text, files: [uri], dialogTitle: 'Поделиться роликом' });
+      await Share.share({ title: 'Struna', text, files: [uri], dialogTitle: 'Поделиться роликом' });
       return 'shared';
     } catch {
       return 'cancelled';
@@ -84,7 +84,7 @@ export async function saveVideo(blob: Blob, name: string): Promise<void> {
 export async function shareLink(url: string, text: string): Promise<'shared' | 'copied' | 'cancelled'> {
   if (isNative) {
     try {
-      await Share.share({ title: 'Струна', text, url, dialogTitle: 'Отправить инструмент' });
+      await Share.share({ title: 'Struna', text, url, dialogTitle: 'Отправить инструмент' });
       return 'shared';
     } catch {
       return 'cancelled';
@@ -92,7 +92,7 @@ export async function shareLink(url: string, text: string): Promise<'shared' | '
   }
   if (navigator.share) {
     try {
-      await navigator.share({ title: 'Струна', text, url });
+      await navigator.share({ title: 'Struna', text, url });
       return 'shared';
     } catch {
       return 'cancelled';

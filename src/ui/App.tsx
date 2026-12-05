@@ -31,7 +31,7 @@ function TopBar() {
     <header class="topbar">
       <div class={'wordmark' + (play && S.stringCount.value ? ' quiet' : '')} style={{ visibility: rec.state === 'recording' ? 'hidden' : 'visible' }}>
         <span class="mark" />
-        Струна
+        Struna
       </div>
       <div class="top-actions">
         <button class={'round' + (cam === 'on' ? ' on' : '')} onClick={toggleCamera} aria-label={cam === 'on' ? 'Выключить камеру' : 'Играть руками в воздухе'} aria-pressed={cam === 'on'}>

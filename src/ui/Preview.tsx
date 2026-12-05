@@ -26,7 +26,7 @@ export function Preview() {
     setBusy('save');
     try {
       await saveVideo(v.blob, name);
-      S.showToast(isNative ? 'Ролик сохранен в галерею, альбом «Струна»' : 'Ролик скачан');
+      S.showToast(isNative ? 'Ролик сохранен в галерею, альбом «Struna»' : 'Ролик скачан');
     } catch {
       S.showToast('Не удалось сохранить ролик');
     }

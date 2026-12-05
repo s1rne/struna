@@ -42,7 +42,7 @@ public class NativePlugin extends Plugin {
         call.resolve();
     }
 
-    // Ролик в галерею, альбом Movies/Струна. С Android 10 разрешение для этого не нужно.
+    // Ролик в галерею, альбом Movies/Struna. С Android 10 разрешение для этого не нужно.
 
     @PluginMethod
     public void saveVideo(PluginCall call) {
@@ -58,7 +58,7 @@ public class NativePlugin extends Plugin {
         ContentValues values = new ContentValues();
         values.put(MediaStore.Video.Media.DISPLAY_NAME, name);
         values.put(MediaStore.Video.Media.MIME_TYPE, mime);
-        values.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Струна");
+        values.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Struna");
         values.put(MediaStore.Video.Media.IS_PENDING, 1);
         Uri item = resolver.insert(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values);
         if (item == null) {
