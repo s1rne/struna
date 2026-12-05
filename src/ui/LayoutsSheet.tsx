@@ -8,6 +8,7 @@ import { StringArt } from './art';
 import { useStage } from './ctx';
 import { IconLink, IconTrash } from './icons';
 import { Sheet } from './Sheet';
+import { t } from '../i18n';
 
 const ART_W = 360;
 const ART_H = 640;
@@ -25,21 +26,21 @@ export function LayoutsSheet() {
   const count = S.stringCount.value;
 
   const share = async () => {
-    const res = await shareLink(stage.shareUrl(), 'Сыграй на моем инструменте в «Струне»:');
-    if (res === 'copied') S.showToast('Ссылка скопирована');
+    const res = await shareLink(stage.shareUrl(), t('share.linkText'));
+    if (res === 'copied') S.showToast(t('toast.linkCopied'));
   };
 
   return (
-    <Sheet title="Наборы">
+    <Sheet title={t('layouts.title')}>
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'sets'} onClick={() => setTab('sets')}>
-          Готовые
+          {t('layouts.presets')}
         </button>
         <button role="tab" aria-selected={tab === 'songs'} onClick={() => setTab('songs')}>
-          Песни
+          {t('layouts.songs')}
         </button>
         <button role="tab" aria-selected={tab === 'mine'} onClick={() => setTab('mine')}>
-          Мои
+          {t('layouts.mine')}
         </button>
       </div>
       <div class="sheet-body">
@@ -65,7 +66,7 @@ export function LayoutsSheet() {
         {tab === 'songs' && (
           <>
             <p class="muted" style={{ textAlign: 'left' }}>
-              Струны встанут под мелодию, следующая подсвечивается. Торопиться некуда: мелодия ждет вас.
+              {t('layouts.songsHint')}
             </p>
             <div class="list" style={{ marginTop: 8 }}>
               {SONGS.map((s) => (
@@ -80,7 +81,7 @@ export function LayoutsSheet() {
                   <span class="grow">
                     <b>{s.title}</b>
                     <small>
-                      {s.author} · {new Set(s.notes).size} струн, {s.notes.length} нот
+                      {t('layouts.songMeta', { author: s.author, strings: new Set(s.notes).size, notes: s.notes.length })}
                     </small>
                   </span>
                 </button>
@@ -93,19 +94,19 @@ export function LayoutsSheet() {
           <>
             {count > 0 && (
               <div style={{ display: 'flex', gap: 10, marginBottom: 8 }}>
-                <input class="field" placeholder="Название набора" value={name} maxLength={28} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+                <input class="field" placeholder={t('layouts.namePlaceholder')} value={name} maxLength={28} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
                 <button
                   class="btn primary"
                   onClick={() => {
-                    stage.saveMine(name.trim() || `Набор ${S.myLayouts.value.length + 1}`);
+                    stage.saveMine(name.trim() || t('layouts.defaultName', { n: S.myLayouts.value.length + 1 }));
                     setName('');
                   }}
                 >
-                  Сохранить
+                  {t('layouts.save')}
                 </button>
               </div>
             )}
-            {S.myLayouts.value.length === 0 && <div class="empty">Соберите инструмент и сохраните его здесь.</div>}
+            {S.myLayouts.value.length === 0 && <div class="empty">{t('layouts.empty')}</div>}
             <div class="list">
               {S.myLayouts.value.map((m) => (
                 <div key={m.id} class="row-item">
@@ -122,7 +123,7 @@ export function LayoutsSheet() {
                     </span>
                     <span class="grow">
                       <b>{m.name}</b>
-                      <small>{m.layout.strings.length} струн</small>
+                      <small>{t('layouts.strings', { n: m.layout.strings.length })}</small>
                     </span>
                   </button>
                   {confirm === m.id ? (
@@ -134,10 +135,10 @@ export function LayoutsSheet() {
                         setConfirm(null);
                       }}
                     >
-                      Удалить
+                      {t('layouts.delete')}
                     </button>
                   ) : (
-                    <button class="mini" onClick={() => setConfirm(m.id)} aria-label="Удалить набор">
+                    <button class="mini" onClick={() => setConfirm(m.id)} aria-label={t('layouts.deleteAria')}>
                       <IconTrash />
                     </button>
                   )}
@@ -150,7 +151,7 @@ export function LayoutsSheet() {
         {count > 0 && (
           <div class="actions">
             <button class="btn" onClick={() => void share()}>
-              <IconLink /> Отправить ссылку
+              <IconLink /> {t('layouts.sendLink')}
             </button>
             <button
               class="btn danger"
@@ -159,7 +160,7 @@ export function LayoutsSheet() {
                 close();
               }}
             >
-              Убрать все струны
+              {t('layouts.clear')}
             </button>
           </div>
         )}

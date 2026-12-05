@@ -2,8 +2,9 @@ import { useEffect, useState } from 'preact/hooks';
 import { preloadAd, saveVideo, shareVideo, showRewarded, isNative } from '../platform';
 import * as S from '../state';
 import { IconClose, IconDownload, IconShare } from './icons';
+import { t } from '../i18n';
 
-const CAPTION = 'Сыграно руками в воздухе в «Струне» #струнавоздух';
+const CAPTION = t('share.caption');
 
 export function Preview() {
   const v = S.lastVideo.value;
@@ -18,9 +19,9 @@ export function Preview() {
     setBusy('share');
     try {
       const r = await shareVideo(v.blob, name, CAPTION);
-      if (r === 'saved') S.showToast('Ролик скачан');
+      if (r === 'saved') S.showToast(t('toast.videoDownloaded'));
     } catch {
-      S.showToast('Не получилось поделиться. Попробуйте сохранить ролик');
+      S.showToast(t('toast.shareFailed'));
     }
     setBusy('');
   };
@@ -29,9 +30,9 @@ export function Preview() {
     setBusy('save');
     try {
       await saveVideo(v.blob, name);
-      S.showToast(isNative ? 'Ролик сохранен в галерею, альбом «Struna»' : 'Ролик скачан');
+      S.showToast(isNative ? t('toast.videoSavedGallery') : t('toast.videoDownloaded'));
     } catch {
-      S.showToast('Не удалось сохранить ролик');
+      S.showToast(t('toast.saveFailed'));
     }
     setBusy('');
   };
@@ -42,7 +43,7 @@ export function Preview() {
     setBusy('clean');
     const r = await showRewarded();
     if (r === 'skipped') {
-      S.showToast('Ролик закрыт раньше конца, подпись осталась');
+      S.showToast(t('preview.cleanEarly'));
       setBusy('');
       return;
     }
@@ -50,32 +51,32 @@ export function Preview() {
     S.lastVideo.value = { blob: v.clean, ext: v.ext, url: URL.createObjectURL(v.clean) };
     try {
       await saveVideo(v.clean, name);
-      S.showToast('Ролик без подписи сохранен в галерею');
+      S.showToast(t('preview.cleanSaved'));
     } catch {
-      S.showToast('Не удалось сохранить ролик');
+      S.showToast(t('preview.saveFailed'));
     }
     setBusy('');
   };
 
   return (
-    <div class="preview" role="dialog" aria-label="Ваш ролик">
+    <div class="preview" role="dialog" aria-label={t('preview.title')}>
       <div class="preview-head">
-        <h2>Ваш ролик</h2>
-        <button class="round" onClick={() => (S.sheet.value = null)} aria-label="Закрыть">
+        <h2>{t('preview.title')}</h2>
+        <button class="round" onClick={() => (S.sheet.value = null)} aria-label={t('preview.close')}>
           <IconClose />
         </button>
       </div>
       <video src={v.url} autoPlay loop playsInline controls={false} onClick={(e) => ((e.target as HTMLVideoElement).muted = !(e.target as HTMLVideoElement).muted)} />
       <div class="actions">
         <button class="btn primary" disabled={!!busy} onClick={() => void share()}>
-          <IconShare /> {busy === 'share' ? 'Готовлю…' : 'Поделиться'}
+          <IconShare /> {busy === 'share' ? t('preview.preparing') : t('preview.share')}
         </button>
         <button class="btn" disabled={!!busy} onClick={() => void save()}>
-          <IconDownload /> {busy === 'save' ? 'Сохраняю…' : 'Сохранить'}
+          <IconDownload /> {busy === 'save' ? t('preview.saving') : t('preview.save')}
         </button>
         {v.clean && (
           <button class="btn block" disabled={!!busy} onClick={() => void saveClean()}>
-            {busy === 'clean' ? 'Готовлю…' : 'Без подписи'}
+            {busy === 'clean' ? t('preview.preparing') : t('preview.noMark')}
           </button>
         )}
       </div>

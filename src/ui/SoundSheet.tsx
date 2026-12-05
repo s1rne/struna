@@ -8,17 +8,18 @@ import * as S from '../state';
 import { useStage } from './ctx';
 import { IconFile, IconLock, IconMic, IconPlay, IconStop, IconTrash } from './icons';
 import { Sheet } from './Sheet';
+import { t } from '../i18n';
 
 export const HINTS: Record<string, string> = {
-  nylon: 'Теплая классическая гитара',
-  steel: 'Звонкая акустика',
-  harp: 'Мягкий щипок, долгий звон',
-  bass: 'Глубокий низ, на октаву ниже',
-  sitar: 'Жужжащий индийский мостик',
-  koto: 'Японская цитра, нота с подъездом',
-  kalimba: 'Металлические язычки',
-  bell: 'Хрустальный колокольчик',
-  synth: 'Электронный щипок',
+  nylon: t('inst.nylonHint'),
+  steel: t('inst.steelHint'),
+  harp: t('inst.harpHint'),
+  bass: t('inst.bassHint'),
+  sitar: t('inst.sitarHint'),
+  koto: t('inst.kotoHint'),
+  kalimba: t('inst.kalimbaHint'),
+  bell: t('inst.bellHint'),
+  synth: t('inst.synthHint'),
 };
 
 const MAX_REC_MS = 4000;
@@ -37,7 +38,7 @@ function Instruments() {
     return (
       <button key={i.id} class="card" aria-pressed={current === i.id} onClick={() => (locked ? askUnlock(i.id) : stage.setInst(i.id))}>
         {locked && (
-          <span class="lock" aria-label="Открывается роликом">
+          <span class="lock" aria-label={t('unlock.lock')}>
             <IconLock />
           </span>
         )}
@@ -95,7 +96,7 @@ function OwnSounds() {
     try {
       await r.start();
     } catch {
-      S.showToast('Нет доступа к микрофону. Разрешите его в настройках телефона');
+      S.showToast(t('toast.noMic'));
       return;
     }
     started.current = performance.now();
@@ -115,11 +116,11 @@ function OwnSounds() {
 
   const accept = (p: PreparedSound | null) => {
     if (!p) {
-      S.showToast('Слишком тихо. Поднесите телефон ближе к звуку');
+      S.showToast(t('toast.tooQuiet'));
       return;
     }
     setDraft(p);
-    setName(`Звук ${S.sounds.value.length + 1}`);
+    setName(t('sound.defaultName', { n: S.sounds.value.length + 1 }));
     audition(p);
   };
 
@@ -142,7 +143,7 @@ function OwnSounds() {
     const p = await decodeFile(stage.engine.ctx, f).catch(() => null);
     setBusy(false);
     if (!p) {
-      S.showToast('Не удалось прочитать этот файл как звук');
+      S.showToast(t('toast.badFile'));
       return;
     }
     setName(f.name.replace(/\.[^.]+$/, '').slice(0, 24));
@@ -152,7 +153,7 @@ function OwnSounds() {
 
   const save = async () => {
     if (!draft) return;
-    const s = await library.save(name.trim() || 'Свой звук', draft);
+    const s = await library.save(name.trim() || t('sound.custom'), draft);
     setDraft(null);
     await stage.loadSounds();
     stage.setInst(SAMPLE_PREFIX + s.id);
@@ -169,18 +170,18 @@ function OwnSounds() {
   if (draft) {
     return (
       <div class="mic">
-        <p class="muted">{draft.pitched ? `Исходная нота: ${noteLabel(freqToMidi(draft.rootFreq), 'letters')}. Струны сыграют этот звук своими нотами.` : 'Звук без ясной ноты: струны будут менять его высоту по длине.'}</p>
-        <input class="field" value={name} maxLength={24} onInput={(e) => setName((e.target as HTMLInputElement).value)} aria-label="Название звука" />
+        <p class="muted">{draft.pitched ? t('sound.pitched', { note: noteLabel(freqToMidi(draft.rootFreq), 'letters') }) : t('sound.unpitched')}</p>
+        <input class="field" value={name} maxLength={24} onInput={(e) => setName((e.target as HTMLInputElement).value)} aria-label={t('sound.nameAria')} />
         <div class="actions" style={{ width: '100%' }}>
           <button class="btn" onClick={() => audition(draft)}>
-            <IconPlay /> Прослушать
+            <IconPlay /> {t('sound.listen')}
           </button>
           <button class="btn primary" onClick={() => void save()}>
-            Сохранить
+            {t('sound.save')}
           </button>
         </div>
         <button class="btn danger" onClick={() => setDraft(null)}>
-          Удалить запись
+          {t('sound.deleteRecording')}
         </button>
       </div>
     );
@@ -189,30 +190,30 @@ function OwnSounds() {
   return (
     <>
       <div class="mic">
-        <button class={'mic-btn' + (rec ? ' live' : '')} style={{ '--lvl': level } as never} onClick={() => (rec ? void stop() : void begin())} disabled={busy} aria-label={rec ? 'Остановить запись' : 'Записать звук'}>
+        <button class={'mic-btn' + (rec ? ' live' : '')} style={{ '--lvl': level } as never} onClick={() => (rec ? void stop() : void begin())} disabled={busy} aria-label={rec ? t('sound.stopRecording') : t('sound.record')}>
           {rec ? <IconStop /> : <IconMic />}
         </button>
-        <p class="muted">{busy ? 'Обрабатываю…' : rec ? 'Запись до 4 секунд. Нажмите, чтобы закончить' : 'Голос, хлопок, лай, звон стакана: любой звук станет струной'}</p>
+        <p class="muted">{busy ? t('sound.processing') : rec ? t('sound.recording') : t('sound.recordHint')}</p>
         <button class="btn" onClick={() => file.current?.click()}>
-          <IconFile /> Загрузить файл
+          <IconFile /> {t('sound.loadFile')}
         </button>
         <input ref={file} type="file" accept="audio/*" hidden onChange={onFile} />
       </div>
-      <div class="group-title">Мои звуки</div>
-      {S.sounds.value.length === 0 && <div class="empty">Пока пусто. Запишите первый звук.</div>}
+      <div class="group-title">{t('sound.mine')}</div>
+      {S.sounds.value.length === 0 && <div class="empty">{t('sound.empty')}</div>}
       <div class="list">
         {S.sounds.value.map((s) => (
           <div key={s.id} class="row-item" aria-pressed={current === SAMPLE_PREFIX + s.id}>
             <button class="grow" style={{ textAlign: 'left' }} onClick={() => stage.setInst(SAMPLE_PREFIX + s.id)}>
               <b>{s.name}</b>
-              <small>{s.pitched ? `нота ${noteLabel(freqToMidi(s.root), 'letters')}` : 'без ясной ноты'}</small>
+              <small>{s.pitched ? t('sound.note', { note: noteLabel(freqToMidi(s.root), 'letters') }) : t('sound.noPitch')}</small>
             </button>
             {confirm === s.id ? (
               <button class="btn danger" style={{ height: 40 }} onClick={() => void remove(s.id)}>
-                Удалить
+                {t('sound.delete')}
               </button>
             ) : (
-              <button class="mini" onClick={() => setConfirm(s.id)} aria-label="Удалить звук">
+              <button class="mini" onClick={() => setConfirm(s.id)} aria-label={t('sound.deleteAria')}>
                 <IconTrash />
               </button>
             )}
@@ -228,24 +229,24 @@ export function SoundSheet() {
   const [tab, setTab] = useState<'inst' | 'own'>(S.settings.value.inst.startsWith(SAMPLE_PREFIX) ? 'own' : 'inst');
   const count = S.stringCount.value;
   return (
-    <Sheet title="Звук">
+    <Sheet title={t('sound.title')}>
       <div class="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'inst'} onClick={() => setTab('inst')}>
-          Инструменты
+          {t('sound.instruments')}
         </button>
         <button role="tab" aria-selected={tab === 'own'} onClick={() => setTab('own')}>
-          Свои звуки
+          {t('sound.own')}
         </button>
       </div>
       <div class="sheet-body">
         <p class="muted" style={{ textAlign: 'left', marginBottom: 6 }}>
-          Новые струны берут выбранный звук. Звук отдельной струны меняется в «Сборке» тапом по ней.
+          {t('sound.newStringsHint')}
         </p>
         {tab === 'inst' ? <Instruments /> : <OwnSounds />}
         {count > 0 && (
           <div class="actions">
             <button class="btn block" onClick={() => stage.applyInstToAll(S.settings.value.inst)}>
-              Сделать так все струны
+              {t('sound.applyAll')}
             </button>
           </div>
         )}

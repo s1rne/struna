@@ -2,6 +2,7 @@ import type { Guide, Hover } from '../core/gestures';
 import type { Str } from '../core/strings';
 import type { HandInput, Vec } from '../core/types';
 import { HAND_EDGES } from '../vision/tracker';
+import { t } from '../i18n';
 
 export interface Ripple {
   at: Vec;
@@ -49,7 +50,7 @@ const css = (rgb: [number, number, number], a: number, lift = 0) =>
   `rgba(${Math.round((rgb[0] + (1 - rgb[0]) * lift) * 255)},${Math.round((rgb[1] + (1 - rgb[1]) * lift) * 255)},${Math.round((rgb[2] + (1 - rgb[2]) * lift) * 255)},${a})`;
 
 const GOLD: [number, number, number] = [0.9, 0.77, 0.53];
-const RING_LABEL = { mode: 'Режим', record: 'Запись', loop: 'Петля' };
+const RING_LABEL = { mode: t('overlay.mode'), record: t('overlay.record'), loop: t('overlay.loop') };
 const UI_FONT = '"Manrope Variable", Manrope, ui-sans-serif, system-ui, sans-serif';
 
 export class Overlay {

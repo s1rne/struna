@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { t } from '../i18n';
 import { instrumentById } from '../audio/instruments';
 import { preloadAd, showRewarded } from '../platform';
 import { DAY_MS, HOUR_MS, PREMIUM, unlock, unlockFor } from '../premium';
@@ -23,11 +24,11 @@ export function UnlockSheet() {
     const r = await showRewarded();
     setBusy(false);
     if (r === 'skipped') {
-      S.showToast('Ролик закрыт раньше конца, звуки пока закрыты');
+      S.showToast(t('unlock.early'));
       return;
     }
     unlock(r === 'rewarded' ? DAY_MS : HOUR_MS);
-    S.showToast(r === 'rewarded' ? 'Ситар, Кото и Синт-щипок открыты на 24 часа' : 'Ролик не загрузился. Звуки открыты на час');
+    S.showToast(r === 'rewarded' ? t('unlock.done') : t('unlock.fallback'));
     // Сразу к игре: звук уже выбран, сообщение видно поверх струн.
     if (target?.string !== undefined && stage.strings.byId(target.string)) {
       stage.setStringInst(target.string, target.inst);
@@ -39,7 +40,7 @@ export function UnlockSheet() {
   };
 
   return (
-    <Sheet title="Особые звуки">
+    <Sheet title={t('unlock.title')}>
       <div class="sheet-body">
         <div class="grid">
           {PREMIUM.map((id) => {
@@ -56,14 +57,14 @@ export function UnlockSheet() {
           })}
         </div>
         <p class="muted" style={{ marginTop: 16 }}>
-          Один короткий ролик открывает все три звука на 24 часа. Во время игры реклама не появляется.
+          {t('unlock.text')}
         </p>
         <div class="actions">
           <button class="btn primary block" disabled={busy} onClick={() => void watch()}>
-            {busy ? 'Загружаю ролик…' : 'Посмотреть короткий ролик'}
+            {busy ? t('unlock.loading') : t('unlock.watch')}
           </button>
           <button class="btn block" disabled={busy} onClick={back}>
-            Отмена
+            {t('unlock.cancel')}
           </button>
         </div>
       </div>

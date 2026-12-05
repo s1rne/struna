@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import * as S from '../state';
 import { useStage } from './ctx';
 import { IconHand, IconTouch } from './icons';
+import { t } from '../i18n';
 
 export function Onboarding() {
   const stage = useStage();
@@ -26,7 +27,7 @@ export function Onboarding() {
     setError('');
     await stage.enableCamera();
     if (S.camera.value === 'on') finish();
-    else setError(S.camera.value === 'denied' ? 'Камера запрещена. Разрешите ее в настройках телефона или играйте пальцами.' : 'Камера не запустилась. Можно играть пальцами по экрану.');
+    else setError(S.camera.value === 'denied' ? t('onb.cameraDenied') : t('onb.cameraFailed'));
   };
 
   return (
@@ -40,21 +41,21 @@ export function Onboarding() {
         <h1>Struna</h1>
         {step === 0 ? (
           <>
-            <p class="lead">Инструмент, который вы строите сами. Натяните струны пальцами или руками в воздухе. Длина задает ноту, звук выбираете вы.</p>
+            <p class="lead">{t('onb.lead')}</p>
             <button class="btn primary block" onClick={() => setStep(1)}>
-              Начать
+              {t('onb.start')}
             </button>
           </>
         ) : (
           <>
-            <p class="lead">Как будете играть? Переключиться можно в любой момент.</p>
+            <p class="lead">{t('onb.how')}</p>
             <button class="choice" onClick={() => void touch()}>
               <span class="ico">
                 <IconTouch />
               </span>
               <span>
-                <b>Пальцами по экрану</b>
-                <small>Касайтесь струн, проводите поперек, играйте аккорды</small>
+                <b>{t('onb.touch')}</b>
+                <small>{t('onb.touchHint')}</small>
               </span>
             </button>
             <button class="choice" onClick={() => void hands()} disabled={cam === 'loading'}>
@@ -62,11 +63,11 @@ export function Onboarding() {
                 <IconHand />
               </span>
               <span>
-                <b>{cam === 'loading' ? 'Включаю камеру…' : 'Руками в воздухе'}</b>
-                <small>Телефон на подставке в 60–90 см, обе руки в кадре</small>
+                <b>{cam === 'loading' ? t('onb.cameraLoading') : t('onb.hands')}</b>
+                <small>{t('onb.handsHint')}</small>
               </span>
             </button>
-            <p class={'fine' + (error ? ' error' : '')}>{error || 'Видео обрабатывается на телефоне и никуда не отправляется.'}</p>
+            <p class={'fine' + (error ? ' error' : '')}>{error || t('onb.privacy')}</p>
           </>
         )}
       </div>

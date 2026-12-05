@@ -10,6 +10,7 @@ import { Stage } from './stage';
 import * as S from './state';
 import { App } from './ui/App';
 import { StageCtx } from './ui/ctx';
+import { t } from './i18n';
 
 const stage = new Stage(document.getElementById('gl') as HTMLCanvasElement, document.getElementById('overlay') as HTMLCanvasElement);
 
@@ -35,7 +36,7 @@ onBack(() => {
   const now = Date.now();
   if (now - lastBack < 2000) return false;
   lastBack = now;
-  S.showToast('Нажмите «Назад» еще раз, чтобы выйти');
+  S.showToast(t('toast.backAgain'));
   return true;
 });
 
