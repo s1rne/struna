@@ -2,6 +2,7 @@ import type { Guide, Hover } from '../core/gestures';
 import type { Str } from '../core/strings';
 import type { HandInput, Vec } from '../core/types';
 import { HAND_EDGES } from '../vision/tracker';
+import { t } from '../i18n';
 
 export interface Ripple {
   at: Vec;
@@ -321,7 +322,7 @@ export class Overlay {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillStyle = 'rgba(255,255,255,0.9)';
-    c.fillText(r.icon === 'record' ? 'Запись' : 'Режим', r.at.x, r.at.y + R + 16);
+    c.fillText(r.icon === 'record' ? t('overlay.record') : t('overlay.mode'), r.at.x, r.at.y + R + 16);
     c.restore();
   }
 }

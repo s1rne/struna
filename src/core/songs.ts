@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 const NOTE: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 const parse = (s: string) =>
@@ -20,38 +22,38 @@ export interface Song {
 export const SONGS: Song[] = [
   {
     id: 'ode',
-    title: 'Ода к радости',
-    author: 'Л. ван Бетховен',
+    title: t('song.ode'),
+    author: t('song.beethoven'),
     notes: parse('E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4 D4 D4 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4 C4 C4'),
   },
   {
     id: 'twinkle',
-    title: 'Маленькая звездочка',
-    author: 'Народная мелодия',
+    title: t('song.star'),
+    author: t('song.folkTune'),
     notes: parse('C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4 G4 G4 F4 F4 E4 E4 D4 G4 G4 F4 F4 E4 E4 D4 C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4'),
   },
   {
     id: 'birthday',
-    title: 'С днем рождения',
-    author: 'М. и П. Хилл',
+    title: t('song.birthday'),
+    author: t('song.hill'),
     notes: parse('G3 G3 A3 G3 C4 B3 G3 G3 A3 G3 D4 C4 G3 G3 G4 E4 C4 B3 A3 F4 F4 E4 C4 D4 C4'),
   },
   {
     id: 'korobeiniki',
-    title: 'Коробейники',
-    author: 'Народная песня',
+    title: t('song.korobeiniki'),
+    author: t('song.folkSong'),
     notes: parse('E4 B3 C4 D4 C4 B3 A3 A3 C4 E4 D4 C4 B3 C4 D4 E4 C4 A3 A3 D4 F4 A4 G4 F4 E4 C4 E4 D4 C4 B3 B3 C4 D4 E4 C4 A3 A3'),
   },
   {
     id: 'elise',
-    title: 'К Элизе',
-    author: 'Л. ван Бетховен',
+    title: t('song.elise'),
+    author: t('song.beethoven'),
     notes: parse('E5 D#5 E5 D#5 E5 B4 D5 C5 A4 C4 E4 A4 B4 E4 G#4 B4 C5 E4 E5 D#5 E5 D#5 E5 B4 D5 C5 A4 C4 E4 A4 B4 E4 C5 B4 A4'),
   },
   {
     id: 'greensleeves',
-    title: 'Зеленые рукава',
-    author: 'Английская народная',
+    title: t('song.greensleeves'),
+    author: t('song.englishFolk'),
     notes: parse('A3 C4 D4 E4 F4 E4 D4 B3 G3 A3 B3 C4 A3 A3 G#3 A3 B3 G#3 E3 A3 C4 D4 E4 F4 E4 D4 B3 G3 A3 B3 C4 B3 A3 G#3 F#3 G#3 A3 A3'),
   },
 ];

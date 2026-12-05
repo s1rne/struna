@@ -1,4 +1,5 @@
 import type { Look } from './looks';
+import { t } from '../i18n';
 
 // Кадр: камера через образ, струны со свечением, ореол в несколько проходов размытия, зерно.
 
@@ -160,7 +161,7 @@ export class GLRenderer {
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
-    if (!gl) throw new Error('WebGL2 недоступен');
+    if (!gl) throw new Error(t('err.webgl'));
     this.gl = gl;
     this.progBg = this.program(VS_FULL, FS_BACKGROUND);
     this.progStrip = this.program(VS_STRIP, FS_STRIP);

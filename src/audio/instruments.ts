@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 export interface BodyFilter {
   type: BiquadFilterType;
   freq: number;
@@ -35,7 +37,7 @@ export type EngineParams = { engine: 'ks'; ks: KsParams } | { engine: 'modal'; m
 export type Instrument = EngineParams & {
   id: string;
   name: string;
-  group: 'Струны' | 'Металл и стекло' | 'Синтезатор';
+  group: string;
   hue: number;
   sat: number;
   transpose: number;
@@ -47,8 +49,8 @@ export type Instrument = EngineParams & {
 export const INSTRUMENTS: Instrument[] = [
   {
     id: 'nylon',
-    name: 'Нейлон',
-    group: 'Струны',
+    name: t('inst.nylon'),
+    group: t('inst.groupStrings'),
     hue: 38,
     sat: 80,
     transpose: 0,
@@ -65,8 +67,8 @@ export const INSTRUMENTS: Instrument[] = [
   },
   {
     id: 'steel',
-    name: 'Сталь',
-    group: 'Струны',
+    name: t('inst.steel'),
+    group: t('inst.groupStrings'),
     hue: 205,
     sat: 25,
     transpose: 0,
@@ -83,8 +85,8 @@ export const INSTRUMENTS: Instrument[] = [
   },
   {
     id: 'harp',
-    name: 'Арфа',
-    group: 'Струны',
+    name: t('inst.harp'),
+    group: t('inst.groupStrings'),
     hue: 14,
     sat: 70,
     transpose: 12,
@@ -99,8 +101,8 @@ export const INSTRUMENTS: Instrument[] = [
   },
   {
     id: 'bass',
-    name: 'Бас',
-    group: 'Струны',
+    name: t('inst.bass'),
+    group: t('inst.groupStrings'),
     hue: 24,
     sat: 85,
     transpose: -12,
@@ -116,8 +118,8 @@ export const INSTRUMENTS: Instrument[] = [
   },
   {
     id: 'sitar',
-    name: 'Ситар',
-    group: 'Струны',
+    name: t('inst.sitar'),
+    group: t('inst.groupStrings'),
     hue: 46,
     sat: 95,
     transpose: 0,
@@ -133,8 +135,8 @@ export const INSTRUMENTS: Instrument[] = [
   },
   {
     id: 'koto',
-    name: 'Кото',
-    group: 'Струны',
+    name: t('inst.koto'),
+    group: t('inst.groupStrings'),
     hue: 152,
     sat: 55,
     transpose: 12,
@@ -150,8 +152,8 @@ export const INSTRUMENTS: Instrument[] = [
   },
   {
     id: 'kalimba',
-    name: 'Калимба',
-    group: 'Металл и стекло',
+    name: t('inst.kalimba'),
+    group: t('inst.groupMetal'),
     hue: 178,
     sat: 60,
     transpose: 12,
@@ -166,8 +168,8 @@ export const INSTRUMENTS: Instrument[] = [
   },
   {
     id: 'bell',
-    name: 'Колокольчик',
-    group: 'Металл и стекло',
+    name: t('inst.bell'),
+    group: t('inst.groupMetal'),
     hue: 198,
     sat: 70,
     transpose: 24,
@@ -179,8 +181,8 @@ export const INSTRUMENTS: Instrument[] = [
   },
   {
     id: 'synth',
-    name: 'Синт-щипок',
-    group: 'Синтезатор',
+    name: t('inst.synth'),
+    group: t('inst.groupSynth'),
     hue: 288,
     sat: 75,
     transpose: 12,

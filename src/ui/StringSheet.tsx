@@ -5,6 +5,7 @@ import * as S from '../state';
 import { instName } from './App';
 import { useStage } from './ctx';
 import { Sheet } from './Sheet';
+import { t } from '../i18n';
 
 // Настройки одной струны. Шторка без затемнения: можно дальше двигать струны и тапать другие.
 export function StringSheet() {
@@ -23,9 +24,9 @@ export function StringSheet() {
   const options = [...INSTRUMENTS.map((i) => i.id), ...S.sounds.value.map((x) => SAMPLE_PREFIX + x.id)];
 
   return (
-    <Sheet modal={false} onClose={() => (S.selected.value = null)} head={<span class="note-big">{noteLabel(sounding, naming)}</span>} title="Струна">
+    <Sheet modal={false} onClose={() => (S.selected.value = null)} head={<span class="note-big">{noteLabel(sounding, naming)}</span>} title={t('string.title')}>
       <div class="sheet-body">
-        <div class="group-title">Звук этой струны</div>
+        <div class="group-title">{t('string.sound')}</div>
         <div class="chips">
           {options.map((o) => {
             const [r, g, b] = stage.rgbOf(o);
@@ -38,14 +39,14 @@ export function StringSheet() {
           })}
         </div>
         <p class="muted" style={{ textAlign: 'left', marginTop: 10 }}>
-          Нота зависит от длины: потяните струну за край. Длиннее значит ниже.
+          {t('string.hint')}
         </p>
         <div class="actions">
           <button class="btn" onClick={() => stage.duplicate(s.id)}>
-            Дублировать
+            {t('string.duplicate')}
           </button>
           <button class="btn danger" onClick={() => stage.remove(s.id)}>
-            Удалить
+            {t('string.delete')}
           </button>
         </div>
       </div>

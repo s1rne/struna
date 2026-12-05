@@ -2,6 +2,7 @@ import { App } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { t } from '../i18n';
 
 // Различия Android-приложения и браузера собраны здесь, остальной код о них не знает.
 
@@ -52,7 +53,7 @@ export async function shareVideo(blob: Blob, name: string, text: string): Promis
   if (isNative) {
     const { uri } = await writeCache(blob, name);
     try {
-      await Share.share({ title: 'Struna', text, files: [uri], dialogTitle: 'Поделиться роликом' });
+      await Share.share({ title: 'Struna', text, files: [uri], dialogTitle: t('share.videoDialog') });
       return 'shared';
     } catch {
       return 'cancelled';
@@ -84,7 +85,7 @@ export async function saveVideo(blob: Blob, name: string): Promise<void> {
 export async function shareLink(url: string, text: string): Promise<'shared' | 'copied' | 'cancelled'> {
   if (isNative) {
     try {
-      await Share.share({ title: 'Struna', text, url, dialogTitle: 'Отправить инструмент' });
+      await Share.share({ title: 'Struna', text, url, dialogTitle: t('share.linkDialog') });
       return 'shared';
     } catch {
       return 'cancelled';

@@ -10,9 +10,10 @@ import { Preview } from './Preview';
 import { SettingsSheet } from './SettingsSheet';
 import { SoundSheet } from './SoundSheet';
 import { StringSheet } from './StringSheet';
+import { t } from '../i18n';
 
 export function instName(id: string): string {
-  if (id.startsWith(SAMPLE_PREFIX)) return S.sounds.value.find((s) => SAMPLE_PREFIX + s.id === id)?.name ?? 'Свой звук';
+  if (id.startsWith(SAMPLE_PREFIX)) return S.sounds.value.find((s) => SAMPLE_PREFIX + s.id === id)?.name ?? t('sound.custom');
   return instrumentById(id)?.name ?? id;
 }
 
@@ -34,13 +35,13 @@ function TopBar() {
         Struna
       </div>
       <div class="top-actions">
-        <button class={'round' + (cam === 'on' ? ' on' : '')} onClick={toggleCamera} aria-label={cam === 'on' ? 'Выключить камеру' : 'Играть руками в воздухе'} aria-pressed={cam === 'on'}>
+        <button class={'round' + (cam === 'on' ? ' on' : '')} onClick={toggleCamera} aria-label={cam === 'on' ? t('app.cameraOff') : t('app.cameraOn')} aria-pressed={cam === 'on'}>
           <IconCamera />
         </button>
-        <button class={'round rec-btn' + (rec.state === 'recording' ? ' live' : '')} onClick={() => void stage.requestRecording()} aria-label={rec.state === 'recording' ? 'Остановить запись' : 'Записать ролик'}>
+        <button class={'round rec-btn' + (rec.state === 'recording' ? ' live' : '')} onClick={() => void stage.requestRecording()} aria-label={rec.state === 'recording' ? t('app.stopRecording') : t('app.record')}>
           <span class="dot" />
         </button>
-        <button class="round" onClick={() => (S.sheet.value = 'settings')} aria-label="Настройки">
+        <button class="round" onClick={() => (S.sheet.value = 'settings')} aria-label={t('app.settings')}>
           <IconMore />
         </button>
       </div>
@@ -68,7 +69,7 @@ function RecState() {
   return (
     <button class="rec-pill" onClick={() => void stage.stopRecording()}>
       <i />
-      {Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')} · Стоп
+      {Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')} · {t('app.stop')}
     </button>
   );
 }
@@ -80,14 +81,14 @@ function SongPill() {
   return (
     <div class="song-pill">
       <div class="row">
-        <b>{s.done ? 'Сыграно!' : s.title}</b>
+        <b>{s.done ? t('app.songDone') : s.title}</b>
         <span class="count">
           {s.index} / {s.total}
         </span>
-        <button class="mini" onClick={() => stage.restartSong()} aria-label="Сначала">
+        <button class="mini" onClick={() => stage.restartSong()} aria-label={t('app.restart')}>
           <IconRestart />
         </button>
-        <button class="mini" onClick={() => stage.exitSong()} aria-label="Выйти из песни">
+        <button class="mini" onClick={() => stage.exitSong()} aria-label={t('app.exitSong')}>
           <IconClose />
         </button>
       </div>
@@ -100,22 +101,22 @@ function SongPill() {
 
 function hintText(): string {
   const st = S.settings.value;
-  const t = st.tips;
+  const tips = st.tips;
   const cam = S.camera.value;
   const hands = cam === 'on';
-  if (cam === 'loading') return 'Загружаю распознавание рук…';
-  if (S.song.value) return S.song.value.done ? 'Получилось! Нажмите ●, чтобы снять ролик' : 'Играйте подсвеченную струну';
+  if (cam === 'loading') return t('hint.loadingHands');
+  if (S.song.value) return S.song.value.done ? t('hint.songDone') : t('hint.songPlay');
   if (S.recording.value.state !== 'idle') return '';
   const count = S.stringCount.value;
   if (S.mode.value === 'build') {
-    if (!count) return hands ? 'Сомкните большой и указательный пальцы обеих рук и разведите руки' : 'Проведите пальцем по экрану: так натягивается струна';
-    if (!t.includes('mode-play')) return hands ? 'Готово? Покажите ✌ или нажмите «Игра»' : 'Готово? Нажмите «Игра»';
-    if (!t.includes('resized')) return hands ? 'Щипок за край струны меняет ноту: длиннее значит ниже' : 'Потяните струну за край: длиннее значит ниже';
+    if (!count) return hands ? t('hint.pinch') : t('hint.swipe');
+    if (!tips.includes('mode-play')) return hands ? t('hint.readyHands') : t('hint.ready');
+    if (!tips.includes('resized')) return hands ? t('hint.resizeHands') : t('hint.resize');
     return '';
   }
-  if (!t.includes('played')) return hands ? 'Проведите пальцем сквозь струну' : 'Коснитесь струны или проведите поперек струн';
-  if (!t.includes('resized') && t.includes('played')) return 'В «Сборке» струны растягиваются и меняют ноту';
-  if (!t.includes('recorded')) return hands ? 'Покажите 👍 и подержите: начнется запись ролика' : 'Нажмите ●, чтобы снять ролик';
+  if (!tips.includes('played')) return hands ? t('hint.strumHands') : t('hint.strum');
+  if (!tips.includes('resized') && tips.includes('played')) return t('hint.buildResize');
+  if (!tips.includes('recorded')) return hands ? t('hint.recordHands') : t('hint.record');
   return '';
 }
 
@@ -151,20 +152,20 @@ function Dock() {
   const [r, g, b] = stage.rgbOf(inst);
   return (
     <nav class="dock">
-      <button class="chip" onClick={() => (S.sheet.value = 'sound')} aria-label="Звук новых струн">
+      <button class="chip" onClick={() => (S.sheet.value = 'sound')} aria-label={t('app.newSound')}>
         <i class="swatch" style={{ color: `rgb(${r * 255},${g * 255},${b * 255})` }} />
         <span>{instName(inst)}</span>
       </button>
-      <div class={'modes ' + m} role="group" aria-label="Режим">
+      <div class={'modes ' + m} role="group" aria-label={t('app.mode')}>
         <span class="thumb" />
         <button aria-pressed={m === 'build'} onClick={() => stage.setMode('build')}>
-          Сборка
+          {t('app.build')}
         </button>
         <button aria-pressed={m === 'play'} onClick={() => stage.setMode('play')}>
-          Игра
+          {t('app.play')}
         </button>
       </div>
-      <button class="round" style={{ width: 48, height: 48 }} onClick={() => (S.sheet.value = 'layouts')} aria-label="Наборы и песни">
+      <button class="round" style={{ width: 48, height: 48 }} onClick={() => (S.sheet.value = 'layouts')} aria-label={t('app.layouts')}>
         <IconLayouts />
       </button>
     </nav>
@@ -183,7 +184,7 @@ export function App() {
       <Toast />
       {PLAY_PUBLISHED && isAndroidBrowser && (
         <a class="install" href={`${PLAY_URL}&referrer=utm_source%3Dshare`}>
-          Установить
+          {t('app.install')}
         </a>
       )}
       {sheet === 'sound' && <SoundSheet />}

@@ -5,6 +5,7 @@ import { LOOKS } from '../render/looks';
 import * as S from '../state';
 import { useStage } from './ctx';
 import { Sheet } from './Sheet';
+import { lang, setLang, t, type Lang } from '../i18n';
 
 const css = (c: [number, number, number]) => `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`;
 
@@ -15,18 +16,18 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 function Help() {
   return (
     <dl class="help">
-      <dt>Два режима</dt>
-      <dd>В «Сборке» струны создаются, растягиваются, двигаются и получают звук. В «Игре» они закреплены: пальцы только играют, случайный щипок ничего не испортит.</dd>
-      <dt>Пальцем по экрану</dt>
-      <dd>Сборка: проведите по пустому месту, чтобы натянуть струну; тяните за край, чтобы сменить ноту; тап по струне открывает ее настройки. Игра: тап по струне или движение поперек струн.</dd>
-      <dt>Руками в воздухе</dt>
-      <dd>Поставьте телефон на подставку в 60–90 см, чтобы руки были в кадре. Сборка: сомкните большой и указательный пальцы обеих рук и разведите руки. Игра: проведите пальцем сквозь струну. Медленно: струна тянется и срывается. Быстро: звучит сразу.</dd>
-      <dt>Жесты</dt>
-      <dd>✌ и подержать: смена режима. 👍 и подержать: запись ролика с отсчетом.</dd>
-      <dt>Нота</dt>
-      <dd>Длиннее значит ниже: вдвое длиннее звучит на октаву ниже. Нота притягивается к выбранному ладу.</dd>
-      <dt>Удалить струну</dt>
-      <dd>В «Сборке» перетащите ее за середину к крестику вверху или сожмите совсем коротко.</dd>
+      <dt>{t('help.modes')}</dt>
+      <dd>{t('help.modesText')}</dd>
+      <dt>{t('help.touch')}</dt>
+      <dd>{t('help.touchText')}</dd>
+      <dt>{t('help.hands')}</dt>
+      <dd>{t('help.handsText')}</dd>
+      <dt>{t('help.gestures')}</dt>
+      <dd>{t('help.gesturesText')}</dd>
+      <dt>{t('help.note')}</dt>
+      <dd>{t('help.noteText')}</dd>
+      <dt>{t('help.remove')}</dt>
+      <dd>{t('help.removeText')}</dd>
     </dl>
   );
 }
@@ -40,7 +41,7 @@ export function SettingsSheet() {
 
   if (help)
     return (
-      <Sheet title="Как играть" head={<button class="btn" style={{ height: 40 }} onClick={() => setHelp(false)}>Назад</button>}>
+      <Sheet title={t('settings.howToPlay')} head={<button class="btn" style={{ height: 40 }} onClick={() => setHelp(false)}>{t('settings.back')}</button>}>
         <div class="sheet-body">
           <Help />
         </div>
@@ -48,9 +49,9 @@ export function SettingsSheet() {
     );
 
   return (
-    <Sheet title="Настройки">
+    <Sheet title={t('settings.title')}>
       <div class="sheet-body">
-        <div class="group-title">Лад</div>
+        <div class="group-title">{t('settings.scale')}</div>
         <div class="chips">
           {SCALES.map((s) => (
             <button key={s.id} aria-pressed={st.scale === s.id} onClick={() => stage.setTuning(st.key, s.id)}>
@@ -60,7 +61,7 @@ export function SettingsSheet() {
         </div>
         {!free && (
           <>
-            <div class="group-title">Тональность</div>
+            <div class="group-title">{t('settings.key')}</div>
             <div class="keys">
               {names.map((n, i) => (
                 <button key={i} aria-pressed={st.key === i} onClick={() => stage.setTuning(i, st.scale)}>
@@ -71,13 +72,13 @@ export function SettingsSheet() {
           </>
         )}
 
-        <div class="group-title">Подписи нот</div>
+        <div class="group-title">{t('settings.naming')}</div>
         <div class="seg">
           {(
             [
               ['letters', 'C D E'],
-              ['solfege', 'До Ре Ми'],
-              ['off', 'Без подписей'],
+              ['solfege', t('settings.solfege')],
+              ['off', t('settings.namingOff')],
             ] as [NoteNaming, string][]
           ).map(([v, label]) => (
             <button key={v} aria-pressed={st.naming === v} onClick={() => S.patch({ naming: v })}>
@@ -86,7 +87,21 @@ export function SettingsSheet() {
           ))}
         </div>
 
-        <div class="group-title">Образ камеры и роликов</div>
+        <div class="group-title">{t('lang.title')}</div>
+        <div class="seg">
+          {(
+            [
+              ['ru', 'Русский'],
+              ['en', 'English'],
+            ] as [Lang, string][]
+          ).map(([v, label]) => (
+            <button key={v} aria-pressed={lang === v} onClick={() => setLang(v)}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div class="group-title">{t('settings.look')}</div>
         <div class="looks">
           {LOOKS.map((l) => (
             <button key={l.id} aria-pressed={st.look === l.id} onClick={() => S.patch({ look: l.id })}>
@@ -96,16 +111,16 @@ export function SettingsSheet() {
           ))}
         </div>
 
-        <div class="group-title">Прочее</div>
+        <div class="group-title">{t('settings.other')}</div>
         <div class="setting">
-          <span>Камера<small>Играть руками в воздухе</small></span>
-          <Switch on={S.camera.value === 'on'} label="Камера" onChange={(v) => (v ? void stage.enableCamera() : stage.disableCamera())} />
+          <span>{t('settings.camera')}<small>{t('settings.cameraHint')}</small></span>
+          <Switch on={S.camera.value === 'on'} label={t('settings.camera')} onChange={(v) => (v ? void stage.enableCamera() : stage.disableCamera())} />
         </div>
         <div class="setting">
-          <span>Звук</span>
+          <span>{t('settings.sound')}</span>
           <Switch
             on={!st.muted}
-            label="Звук"
+            label={t('settings.sound')}
             onChange={(v) => {
               S.patch({ muted: !v });
               stage.engine.setMuted(!v);
@@ -113,10 +128,10 @@ export function SettingsSheet() {
           />
         </div>
         <div class="setting">
-          <span>Вибрация<small>Отклик на касание струны</small></span>
+          <span>{t('settings.haptics')}<small>{t('settings.hapticsHint')}</small></span>
           <Switch
             on={st.haptics}
-            label="Вибрация"
+            label={t('settings.haptics')}
             onChange={(v) => {
               S.patch({ haptics: v });
               setHaptics(v);
@@ -126,13 +141,13 @@ export function SettingsSheet() {
 
         <div class="actions">
           <button class="btn" onClick={() => setHelp(true)}>
-            Как играть
+            {t('settings.howToPlay')}
           </button>
           <a class="btn" href={WEB_URL + 'privacy.html'} target="_blank" rel="noopener" style={{ textDecoration: 'none' }}>
-            Конфиденциальность
+            {t('settings.privacy')}
           </a>
         </div>
-        <p class="fine">Видео и звук обрабатываются только на устройстве и никуда не отправляются.</p>
+        <p class="fine">{t('settings.privacyNote')}</p>
       </div>
     </Sheet>
   );

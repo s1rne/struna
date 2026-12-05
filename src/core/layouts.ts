@@ -1,6 +1,7 @@
 import { midiToLength, scaleNotes, type Tuning } from './notes';
 import type { StringSpec } from './strings';
 import type { Vec } from './types';
+import { t } from '../i18n';
 
 export interface LayoutPreset {
   id: string;
@@ -46,21 +47,21 @@ function row(midis: number[], insts: string[], w: number, h: number, align: 'cen
 export const LAYOUTS: LayoutPreset[] = [
   {
     id: 'guitar',
-    name: 'Гитара',
-    hint: 'Шесть струн: E A D G B E',
+    name: t('layout.guitar'),
+    hint: t('layout.guitarHint'),
     // В ландшафте басовая струна сверху, как у гитары в руках.
     build: (w, h, _t, inst) => row([40, 45, 50, 55, 59, 64], [inst], w, h, 'center'),
   },
   {
     id: 'harp',
-    name: 'Арфа',
-    hint: 'Десять струн лада, мимо не сыграть',
+    name: t('layout.harp'),
+    hint: t('layout.harpHint'),
     build: (w, h, t, inst) => row(scaleNotes(t, 48, 10), [inst], w, h, 'base', portrait(w, h)),
   },
   {
     id: 'kalimba',
-    name: 'Калимба',
-    hint: 'Веер коротких язычков',
+    name: t('layout.kalimba'),
+    hint: t('layout.kalimbaHint'),
     build: (w, h, t, inst) => {
       const diag = Math.hypot(w, h);
       const notes = scaleNotes(t, 60, 9);
@@ -78,8 +79,8 @@ export const LAYOUTS: LayoutPreset[] = [
   },
   {
     id: 'duo',
-    name: 'Бас и мелодия',
-    hint: 'Две басовые струны и пять мелодических',
+    name: t('layout.bassMelody'),
+    hint: t('layout.bassMelodyHint'),
     build: (w, h, t) => {
       const melody = scaleNotes(t, 60, 5);
       return row([48 + t.key, 55 + t.key, ...melody], ['bass', 'bass', 'harp', 'harp', 'harp', 'harp', 'harp'], w, h, 'base', portrait(w, h));

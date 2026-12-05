@@ -16,6 +16,7 @@ import { lookById } from './render/looks';
 import { Overlay, type HoldRing, type LabelDraw, type Ripple } from './render/overlay';
 import * as S from './state';
 import { HandTracker } from './vision/tracker';
+import { t } from './i18n';
 
 const HOLD_MODE_MS = 700;
 const HOLD_RECORD_MS = 1000;
@@ -75,7 +76,7 @@ export class Stage {
       removed: (s, reason) => {
         this.engine.stop(s.voice);
         this.undoSpecs = [...this.strings.specs(), { a: s.a, b: s.b, inst: s.inst }];
-        S.showToast(reason === 'trash' ? 'Струна убрана' : 'Струна сжата и убрана', 'Вернуть', () => this.undo());
+        S.showToast(reason === 'trash' ? t('toast.stringRemoved') : t('toast.stringSquashed'), t('toast.undo'), () => this.undo());
       },
       moved: () => S.tip('moved'),
       select: (s) => {
@@ -83,7 +84,7 @@ export class Stage {
         S.sheet.value = 'string';
       },
       snap: () => haptic('snap'),
-      full: () => S.showToast('Больше 24 струн не поместится'),
+      full: () => S.showToast(t('toast.full')),
     });
 
     this.recorder.onAutoStop = () => void this.stopRecording();
@@ -184,7 +185,7 @@ export class Stage {
     } catch {
       this.tracker.stopCamera();
       S.camera.value = 'error';
-      S.showToast('Не загрузилось распознавание рук', 'Повторить', () => void this.enableCamera());
+      S.showToast(t('toast.handsFailed'), t('toast.retry'), () => void this.enableCamera());
       return;
     }
     S.camera.value = 'on';
@@ -198,17 +199,17 @@ export class Stage {
     S.patch({ camera: false });
     if (name === 'NotAllowedError' || name === 'SecurityError') {
       S.camera.value = 'denied';
-      if (isNative) S.showToast('Нет доступа к камере', 'Открыть настройки', openAppSettings);
-      else S.showToast('Разрешите камеру в настройках сайта');
+      if (isNative) S.showToast(t('toast.noCamera'), t('toast.openSettings'), openAppSettings);
+      else S.showToast(t('toast.allowCameraSite'));
     } else if (name === 'NotReadableError' || name === 'AbortError') {
       S.camera.value = 'error';
-      S.showToast('Камера занята другим приложением', 'Повторить', () => void this.enableCamera());
+      S.showToast(t('toast.cameraBusy'), t('toast.retry'), () => void this.enableCamera());
     } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
       S.camera.value = 'error';
-      S.showToast('Фронтальная камера не найдена');
+      S.showToast(t('toast.noFrontCamera'));
     } else {
       S.camera.value = 'error';
-      S.showToast('Камера не запустилась', 'Повторить', () => void this.enableCamera());
+      S.showToast(t('toast.cameraFailed'), t('toast.retry'), () => void this.enableCamera());
     }
   }
 
@@ -269,7 +270,7 @@ export class Stage {
     this.strings.replace(p.build(this.W, this.H, this.tuning, S.settings.value.inst), this.tuning, performance.now());
     this.strumAll();
     this.setMode('play');
-    if (this.undoSpecs?.length) S.showToast(`Набор «${p.name}»`, 'Вернуть прежний', () => this.undo());
+    if (this.undoSpecs?.length) S.showToast(t('toast.layout', { name: p.name }), t('toast.undoLayout'), () => this.undo());
   }
 
   applySaved(layout: ReturnType<typeof toSaved>, name: string) {
@@ -279,13 +280,13 @@ export class Stage {
     this.strings.replace(fromSaved(layout, this.W, this.H), this.tuning, performance.now());
     this.strumAll();
     this.setMode('play');
-    S.showToast(`Набор «${name}»`, 'Вернуть прежний', () => this.undo());
+    S.showToast(t('toast.layout', { name }), t('toast.undoLayout'), () => this.undo());
   }
 
   saveMine(name: string) {
     const layout = toSaved(this.strings.specs(), this.W, this.H);
     S.myLayouts.value = [{ id: crypto.randomUUID().slice(0, 8), name, layout }, ...S.myLayouts.value];
-    S.showToast(`Сохранено: «${name}»`);
+    S.showToast(t('toast.saved', { name }));
   }
 
   private strumAll() {
@@ -302,7 +303,7 @@ export class Stage {
     for (const s of this.strings.alive) this.engine.stop(s.voice);
     this.strings.killAll(performance.now());
     this.setMode('build');
-    S.showToast('Все струны убраны', 'Вернуть', () => this.undo());
+    S.showToast(t('toast.allRemoved'), t('toast.undo'), () => this.undo());
   }
 
   undo() {
@@ -330,7 +331,7 @@ export class Stage {
     const off = { x: (-dy / len) * 36, y: (dx / len) * 36 };
     const c = this.strings.add({ a: { x: s.a.x + off.x, y: s.a.y + off.y }, b: { x: s.b.x + off.x, y: s.b.y + off.y }, inst: s.inst }, this.tuning, performance.now());
     if (c) S.selected.value = c.id;
-    else S.showToast('Больше 24 струн не поместится');
+    else S.showToast(t('toast.full'));
   }
 
   remove(id: number) {
@@ -341,7 +342,7 @@ export class Stage {
     this.strings.kill(s, performance.now());
     S.selected.value = null;
     S.sheet.value = null;
-    S.showToast('Струна убрана', 'Вернуть', () => this.undo());
+    S.showToast(t('toast.stringRemoved'), t('toast.undo'), () => this.undo());
   }
 
   // ---------- Песни ----------
@@ -407,7 +408,7 @@ export class Stage {
     S.patch({ key: d.key, scale: d.scaleId });
     this.strings.replace(fromSaved(d.layout, this.W, this.H), this.tuning, performance.now());
     this.setMode('play');
-    S.showToast('Инструмент из ссылки загружен', this.undoSpecs?.length ? 'Вернуть свой' : undefined, () => this.undo());
+    S.showToast(t('toast.linkLoaded'), this.undoSpecs?.length ? t('toast.undoMine') : undefined, () => this.undo());
     return true;
   }
 

@@ -1,5 +1,7 @@
+import { t } from '../i18n';
+
 export const LETTERS = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
-export const SOLFEGE = ['До', 'До♯', 'Ре', 'Ре♯', 'Ми', 'Фа', 'Фа♯', 'Соль', 'Соль♯', 'Ля', 'Ля♯', 'Си'];
+export const SOLFEGE = t('notes.solfege').split(' ');
 
 export type NoteNaming = 'letters' | 'solfege' | 'off';
 
@@ -10,12 +12,12 @@ export interface Scale {
 }
 
 export const SCALES: Scale[] = [
-  { id: 'pent', name: 'Пентатоника', steps: [0, 2, 4, 7, 9] },
-  { id: 'major', name: 'Мажор', steps: [0, 2, 4, 5, 7, 9, 11] },
-  { id: 'minor', name: 'Минор', steps: [0, 2, 3, 5, 7, 8, 10] },
-  { id: 'minpent', name: 'Минорная пентатоника', steps: [0, 3, 5, 7, 10] },
-  { id: 'chrom', name: 'Все ноты', steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
-  { id: 'free', name: 'Без ладов', steps: null },
+  { id: 'pent', name: t('scale.pent'), steps: [0, 2, 4, 7, 9] },
+  { id: 'major', name: t('scale.major'), steps: [0, 2, 4, 5, 7, 9, 11] },
+  { id: 'minor', name: t('scale.minor'), steps: [0, 2, 3, 5, 7, 8, 10] },
+  { id: 'minpent', name: t('scale.minpent'), steps: [0, 3, 5, 7, 10] },
+  { id: 'chrom', name: t('scale.chrom'), steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+  { id: 'free', name: t('scale.free'), steps: null },
 ];
 
 export const scaleById = (id: string) => SCALES.find((s) => s.id === id) ?? SCALES[0];
