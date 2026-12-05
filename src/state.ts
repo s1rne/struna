@@ -54,7 +54,7 @@ export const savedLayout = signal<SavedLayout | null>(initial.layout);
 export const myLayouts = signal(initial.mine);
 
 export type CameraState = 'off' | 'loading' | 'on' | 'denied' | 'error';
-export type Sheet = null | 'sound' | 'layouts' | 'settings' | 'string' | 'preview';
+export type Sheet = null | 'sound' | 'layouts' | 'settings' | 'string' | 'preview' | 'unlock';
 
 export const mode = signal<Mode>('build');
 export const camera = signal<CameraState>('off');
@@ -62,7 +62,7 @@ export const sheet = signal<Sheet>(null);
 export const selected = signal<number | null>(null);
 export const stringCount = signal(0);
 export const recording = signal<{ state: 'idle' | 'countdown' | 'recording'; count: number; started: number }>({ state: 'idle', count: 0, started: 0 });
-export const lastVideo = signal<{ blob: Blob; url: string; ext: string } | null>(null);
+export const lastVideo = signal<{ blob: Blob; url: string; ext: string; clean?: Blob } | null>(null);
 export const song = signal<{ id: string; title: string; index: number; total: number; done: boolean } | null>(null);
 export const toast = signal<{ text: string; action?: string; run?: () => void; id: number } | null>(null);
 export const sounds = signal<{ id: string; name: string; pitched: boolean; root: number }[]>([]);

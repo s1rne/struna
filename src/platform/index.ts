@@ -18,6 +18,28 @@ interface NativePlugin {
 }
 const Native = registerPlugin<NativePlugin>('Native');
 
+interface AdsPlugin {
+  preload(): Promise<void>;
+  showRewarded(): Promise<{ rewarded: boolean }>;
+}
+const Ads = registerPlugin<AdsPlugin>('Ads');
+
+// Реклама есть только в Android-приложении; веб-версия бесплатна целиком.
+export const hasAds = isNative;
+
+export function preloadAd() {
+  if (hasAds) void Ads.preload();
+}
+
+// Ролик с наградой. 'unavailable': нет сети или рекламы, тогда пользователя не наказываем.
+export async function showRewarded(): Promise<'rewarded' | 'skipped' | 'unavailable'> {
+  try {
+    return (await Ads.showRewarded()).rewarded ? 'rewarded' : 'skipped';
+  } catch {
+    return 'unavailable';
+  }
+}
+
 const CHUNK = 768 * 1024;
 
 async function blobToBase64(b: Blob): Promise<string> {

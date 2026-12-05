@@ -1,5 +1,5 @@
-import { useState } from 'preact/hooks';
-import { saveVideo, shareVideo, isNative } from '../platform';
+import { useEffect, useState } from 'preact/hooks';
+import { preloadAd, saveVideo, shareVideo, showRewarded, isNative } from '../platform';
 import * as S from '../state';
 import { IconClose, IconDownload, IconShare } from './icons';
 
@@ -7,7 +7,10 @@ const CAPTION = 'Сыграно руками в воздухе в «Струне
 
 export function Preview() {
   const v = S.lastVideo.value;
-  const [busy, setBusy] = useState<'' | 'share' | 'save'>('');
+  const [busy, setBusy] = useState<'' | 'share' | 'save' | 'clean'>('');
+  useEffect(() => {
+    if (v?.clean) preloadAd();
+  }, []);
   if (!v) return null;
   const name = `struna-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${v.ext}`;
 
@@ -33,6 +36,27 @@ export function Preview() {
     setBusy('');
   };
 
+  // Подпись убирается за один ролик с наградой; если рекламы нет, тоже не отказываем.
+  const saveClean = async () => {
+    if (!v.clean) return;
+    setBusy('clean');
+    const r = await showRewarded();
+    if (r === 'skipped') {
+      S.showToast('Ролик закрыт раньше конца, подпись осталась');
+      setBusy('');
+      return;
+    }
+    URL.revokeObjectURL(v.url);
+    S.lastVideo.value = { blob: v.clean, ext: v.ext, url: URL.createObjectURL(v.clean) };
+    try {
+      await saveVideo(v.clean, name);
+      S.showToast('Ролик без подписи сохранен в галерею');
+    } catch {
+      S.showToast('Не удалось сохранить ролик');
+    }
+    setBusy('');
+  };
+
   return (
     <div class="preview" role="dialog" aria-label="Ваш ролик">
       <div class="preview-head">
@@ -49,6 +73,11 @@ export function Preview() {
         <button class="btn" disabled={!!busy} onClick={() => void save()}>
           <IconDownload /> {busy === 'save' ? 'Сохраняю…' : 'Сохранить'}
         </button>
+        {v.clean && (
+          <button class="btn block" disabled={!!busy} onClick={() => void saveClean()}>
+            {busy === 'clean' ? 'Готовлю…' : 'Без подписи'}
+          </button>
+        )}
       </div>
     </div>
   );

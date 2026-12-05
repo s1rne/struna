@@ -3,12 +3,13 @@ import { INSTRUMENTS, SAMPLE_PREFIX, type Instrument } from '../audio/instrument
 import { MicRecorder, decodeFile, library } from '../audio/library';
 import type { PreparedSound } from '../audio/analysis';
 import { freqToMidi, noteLabel } from '../core/notes';
+import { askUnlock, isLocked } from '../premium';
 import * as S from '../state';
 import { useStage } from './ctx';
-import { IconFile, IconMic, IconPlay, IconStop, IconTrash } from './icons';
+import { IconFile, IconLock, IconMic, IconPlay, IconStop, IconTrash } from './icons';
 import { Sheet } from './Sheet';
 
-const HINTS: Record<string, string> = {
+export const HINTS: Record<string, string> = {
   nylon: 'Теплая классическая гитара',
   steel: 'Звонкая акустика',
   harp: 'Мягкий щипок, долгий звон',
@@ -22,7 +23,7 @@ const HINTS: Record<string, string> = {
 
 const MAX_REC_MS = 4000;
 
-function rgbCss([r, g, b]: [number, number, number]) {
+export function rgbCss([r, g, b]: [number, number, number]) {
   return `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)})`;
 }
 
@@ -32,8 +33,14 @@ function Instruments() {
   const groups = [...new Set(INSTRUMENTS.map((i) => i.group))];
   const card = (i: Instrument) => {
     const c = rgbCss(stage.rgbOf(i.id));
+    const locked = isLocked(i.id);
     return (
-      <button key={i.id} class="card" aria-pressed={current === i.id} onClick={() => stage.setInst(i.id)}>
+      <button key={i.id} class="card" aria-pressed={current === i.id} onClick={() => (locked ? askUnlock(i.id) : stage.setInst(i.id))}>
+        {locked && (
+          <span class="lock" aria-label="Открывается роликом">
+            <IconLock />
+          </span>
+        )}
         <svg class="string-art" viewBox="0 0 120 24">
           <path d="M6 12 Q60 4 114 12" stroke={c} stroke-width="1.6" fill="none" stroke-linecap="round" style={{ filter: `drop-shadow(0 0 3px ${c})` }} />
         </svg>

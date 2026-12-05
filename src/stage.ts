@@ -9,7 +9,8 @@ import { SONGS, SongGuide } from './core/songs';
 import { StringSet, fromSaved, toSaved, type Str, type StringSpec } from './core/strings';
 import { clamp, type HandInput } from './core/types';
 import { PointerInput } from './input/touch';
-import { WEB_URL, haptic, isNative, keepAwake, openAppSettings, setHaptics } from './platform';
+import { WEB_URL, hasAds, haptic, isNative, keepAwake, openAppSettings, setHaptics } from './platform';
+import { isLocked } from './premium';
 import { Recorder } from './record/recorder';
 import { GLRenderer, type StringDraw, type VideoFit } from './render/gl';
 import { lookById } from './render/looks';
@@ -103,6 +104,8 @@ export class Stage {
     // Приложение всегда открывается в Сборке: сразу можно создавать и двигать струны.
     S.mode.value = 'build';
     this.gestures.setMode(S.mode.value);
+    // Открытые на время звуки закрылись: новые струны снова берут Нейлон.
+    if (isLocked(S.settings.value.inst)) S.patch({ inst: 'nylon' });
     setHaptics(S.settings.value.haptics);
     void this.loadSounds();
     requestAnimationFrame((t) => this.frame(t));
@@ -423,7 +426,7 @@ export class Stage {
       haptic('snap');
       await new Promise((res) => setTimeout(res, 800));
     }
-    this.recorder.start(this.engine.recordStream, this.W > this.H);
+    this.recorder.start(this.engine.recordStream, this.W > this.H, hasAds);
     S.recording.value = { state: 'recording', count: 0, started: performance.now() };
     haptic('mode');
   }
@@ -435,7 +438,7 @@ export class Stage {
     if (!rec) return;
     const prev = S.lastVideo.value;
     if (prev) URL.revokeObjectURL(prev.url);
-    S.lastVideo.value = { blob: rec.blob, ext: rec.ext, url: URL.createObjectURL(rec.blob) };
+    S.lastVideo.value = { blob: rec.blob, ext: rec.ext, url: URL.createObjectURL(rec.blob), clean: rec.clean };
     S.sheet.value = 'preview';
     S.tip('recorded');
   }

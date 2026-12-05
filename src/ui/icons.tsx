@@ -85,3 +85,9 @@ export const IconCopy = I(
     <path d="M16 8V6a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h2" />
   </>,
 );
+export const IconLock = I(
+  <>
+    <rect x="6" y="11" width="12" height="9" rx="2" />
+    <path d="M9 11V8a3 3 0 0 1 6 0v3" />
+  </>,
+);

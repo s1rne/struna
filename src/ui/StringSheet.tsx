@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import { INSTRUMENTS, SAMPLE_PREFIX } from '../audio/instruments';
 import { noteLabel } from '../core/notes';
+import { askUnlock, isLocked } from '../premium';
 import * as S from '../state';
 import { instName } from './App';
 import { useStage } from './ctx';
+import { IconLock } from './icons';
 import { Sheet } from './Sheet';
 
 // Настройки одной струны. Шторка без затемнения: можно дальше двигать струны и тапать другие.
@@ -29,10 +31,12 @@ export function StringSheet() {
         <div class="chips">
           {options.map((o) => {
             const [r, g, b] = stage.rgbOf(o);
+            const locked = isLocked(o);
             return (
-              <button key={o} aria-pressed={s.inst === o} onClick={() => stage.setStringInst(s.id, o)}>
+              <button key={o} aria-pressed={s.inst === o} onClick={() => (locked ? askUnlock(o, s.id) : stage.setStringInst(s.id, o))}>
                 <i class="swatch" style={{ color: `rgb(${r * 255},${g * 255},${b * 255})` }} />
                 {instName(o)}
+                {locked && <IconLock />}
               </button>
             );
           })}

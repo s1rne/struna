@@ -6,6 +6,7 @@ const MAX_MS = 60_000;
 export interface Recording {
   blob: Blob;
   ext: string;
+  clean?: Blob;
 }
 
 const TYPES = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
@@ -16,6 +17,8 @@ export class Recorder {
   private rec: MediaRecorder | null = null;
   private chunks: Blob[] = [];
   private startedAt = 0;
+  // Второй ролик без подписи пишется параллельно, если его можно открыть за рекламу.
+  private plain: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; rec: MediaRecorder; chunks: Blob[] } | null = null;
   private mark = new Image();
   onAutoStop: (() => void) | null = null;
 
@@ -32,18 +35,36 @@ export class Recorder {
     return this.active ? performance.now() - this.startedAt : 0;
   }
 
-  start(audio: MediaStream, landscape: boolean) {
+  start(audio: MediaStream, landscape: boolean, clean: boolean) {
     const [w, h] = landscape ? [1920, 1080] : [1080, 1920];
     this.canvas.width = w;
     this.canvas.height = h;
-    const stream = this.canvas.captureStream(30);
+    const chunks: Blob[] = [];
+    this.rec = this.capture(this.canvas, audio, chunks);
+    this.chunks = chunks;
+    this.plain = null;
+    if (clean) {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const plainChunks: Blob[] = [];
+      try {
+        this.plain = { canvas, ctx: canvas.getContext('2d')!, rec: this.capture(canvas, audio, plainChunks), chunks: plainChunks };
+      } catch {
+        /* второй кодировщик не поднялся: пишем только ролик с подписью */
+      }
+    }
+    this.startedAt = performance.now();
+  }
+
+  private capture(canvas: HTMLCanvasElement, audio: MediaStream, chunks: Blob[]): MediaRecorder {
+    const stream = canvas.captureStream(30);
     for (const t of audio.getAudioTracks()) stream.addTrack(t);
     const mimeType = TYPES.find((t) => MediaRecorder.isTypeSupported(t)) ?? '';
-    this.rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 9_000_000, audioBitsPerSecond: 192_000 });
-    this.chunks = [];
-    this.rec.ondataavailable = (e) => e.data.size && this.chunks.push(e.data);
-    this.rec.start(500);
-    this.startedAt = performance.now();
+    const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 9_000_000, audioBitsPerSecond: 192_000 });
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.start(500);
+    return rec;
   }
 
   // Каждый кадр: оба слоя по принципу cover, подпись в углу.
@@ -55,12 +76,14 @@ export class Recorder {
     }
     const { width: W, height: H } = this.canvas;
     const c = this.ctx;
-    c.fillStyle = '#000';
-    c.fillRect(0, 0, W, H);
+    const base = this.plain?.ctx ?? c;
+    base.fillStyle = '#000';
+    base.fillRect(0, 0, W, H);
     for (const l of layers) {
       const s = Math.max(W / l.width, H / l.height);
-      c.drawImage(l, (W - l.width * s) / 2, (H - l.height * s) / 2, l.width * s, l.height * s);
+      base.drawImage(l, (W - l.width * s) / 2, (H - l.height * s) / 2, l.width * s, l.height * s);
     }
+    if (this.plain) c.drawImage(this.plain.canvas, 0, 0);
     const u = W / 1080;
     c.globalAlpha = 0.85;
     c.drawImage(this.mark, W - 236 * u, H - 92 * u, 44 * u, 21 * u);
@@ -74,12 +97,18 @@ export class Recorder {
   async stop(): Promise<Recording | null> {
     const rec = this.rec;
     if (!rec) return null;
-    const done = new Promise((r) => (rec.onstop = r));
-    rec.stop();
-    await done;
+    const plain = this.plain;
+    const stopped = (r: MediaRecorder) =>
+      new Promise((done) => {
+        r.onstop = done;
+        r.stop();
+      });
+    await Promise.all(plain ? [stopped(rec), stopped(plain.rec)] : [stopped(rec)]);
     this.rec = null;
+    this.plain = null;
     const type = rec.mimeType || 'video/webm';
     if (!this.chunks.length) return null;
-    return { blob: new Blob(this.chunks, { type }), ext: type.includes('mp4') ? 'mp4' : 'webm' };
+    const clean = plain?.chunks.length ? new Blob(plain.chunks, { type }) : undefined;
+    return { blob: new Blob(this.chunks, { type }), ext: type.includes('mp4') ? 'mp4' : 'webm', clean };
   }
 }

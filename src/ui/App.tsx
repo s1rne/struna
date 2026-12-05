@@ -10,6 +10,7 @@ import { Preview } from './Preview';
 import { SettingsSheet } from './SettingsSheet';
 import { SoundSheet } from './SoundSheet';
 import { StringSheet } from './StringSheet';
+import { UnlockSheet } from './UnlockSheet';
 
 export function instName(id: string): string {
   if (id.startsWith(SAMPLE_PREFIX)) return S.sounds.value.find((s) => SAMPLE_PREFIX + s.id === id)?.name ?? 'Свой звук';
@@ -191,6 +192,7 @@ export function App() {
       {sheet === 'settings' && <SettingsSheet />}
       {sheet === 'string' && <StringSheet />}
       {sheet === 'preview' && <Preview />}
+      {sheet === 'unlock' && <UnlockSheet />}
       {!S.settings.value.onboarded && <Onboarding />}
     </>
   );
