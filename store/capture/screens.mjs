@@ -27,18 +27,6 @@ const CAPTIONS = {
   ],
 };
 
-const EN_EXTRA = {
-  'Звук': 'Sound', 'Инструменты': 'Instruments', 'Свои звуки': 'My sounds', 'Мои звуки': 'Saved sounds',
-  'Голос, хлопок, лай, звон стакана: любой звук станет струной': 'Voice, clap, bark, a glass ring: any sound becomes a string',
-  'Загрузить файл': 'Load a file', 'Пока пусто. Запишите первый звук.': 'Nothing yet. Record your first sound.',
-  'Ода к радости': 'Ode to Joy', 'Играйте подсвеченную струну': 'Play the highlighted string',
-  'Наборы': 'Sets', 'Готовые': 'Presets', 'Песни': 'Songs', 'Мои': 'Mine',
-  'Шесть струн: E A D G B E': 'Six strings: E A D G B E', 'Десять струн лада, мимо не сыграть': 'Ten in-key strings, no wrong notes',
-  'Веер коротких язычков': 'A fan of short tines', 'Бас и мелодия': 'Bass and melody', 'Две басовые струны и пять мелодических': 'Two bass strings, five melody strings',
-  'Калимба': 'Kalimba', 'Гитара': 'Guitar', 'Арфа': 'Harp',
-  'Новые струны берут выбранный звук. Звук отдельной струны меняется в «Сборке» тапом по ней.': 'New strings use the selected sound. To change one string, tap it in Build.',
-  'Стоп': 'Stop',
-};
 
 const handsPose = () => {
   window.__pose = (t) => [
@@ -77,7 +65,7 @@ const SCENES = [
   },
   async (page) => {
     await preset(page, 'Гитара');
-    await page.click('[aria-label="Звук новых струн"]');
+    await page.click('[aria-label="Звук новых струн"], [aria-label="Sound for new strings"]');
     await page.waitForTimeout(500);
     await page.locator('[role=tab]').nth(1).click();
     await page.waitForTimeout(500);
@@ -89,7 +77,7 @@ const SCENES = [
     await page.waitForTimeout(120);
   },
   async (page) => {
-    await page.click('[aria-label="Наборы и песни"]');
+    await page.click('[aria-label="Наборы и песни"], [aria-label="Sets and songs"]');
     await page.waitForTimeout(500);
     await page.locator('[role=tab]').nth(1).click();
     await page.waitForTimeout(300);
@@ -101,7 +89,7 @@ const SCENES = [
     await mode(page, 'play');
     await camera(page);
     await page.evaluate(handsPose);
-    await page.click('[aria-label="Записать ролик"]');
+    await page.click('[aria-label="Записать ролик"], [aria-label="Record video"]');
     await page.waitForTimeout(4600);
   },
 ];
@@ -127,10 +115,6 @@ for (const lang of langs) {
   for (let i = 0; i < SCENES.length; i++) {
     if (only && only !== i + 1) continue;
     const { browser, page } = await open({ lang });
-    if (lang === 'en') await page.evaluate((m) => new MutationObserver(() => {
-      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      for (let n; (n = tw.nextNode()); ) { for (const k in m) if (n.nodeValue.includes(k)) n.nodeValue = n.nodeValue.replace(k, m[k]); }
-    }).observe(document.body, { subtree: true, childList: true, characterData: true }), EN_EXTRA);
     await SCENES[i](page);
     const raw = `${RAW}${lang}-${i + 1}.png`;
     await page.screenshot({ path: raw });

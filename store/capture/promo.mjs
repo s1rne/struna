@@ -49,7 +49,7 @@ await scene('2-hands', async (page) => {
 });
 
 await scene('3-voice', async (page) => {
-  await page.click('[aria-label="Звук новых струн"]');
+  await page.click('[aria-label="Звук новых струн"], [aria-label="Sound for new strings"]');
   await page.waitForTimeout(400);
   await page.locator('[role=tab]').nth(1).click();
   await page.waitForTimeout(2500);
