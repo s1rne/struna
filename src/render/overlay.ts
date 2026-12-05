@@ -14,7 +14,7 @@ export interface Ripple {
 export interface HoldRing {
   at: Vec;
   progress: number;
-  icon: 'mode' | 'record';
+  icon: 'mode' | 'record' | 'loop';
 }
 
 export interface LabelDraw {
@@ -49,6 +49,7 @@ const css = (rgb: [number, number, number], a: number, lift = 0) =>
   `rgba(${Math.round((rgb[0] + (1 - rgb[0]) * lift) * 255)},${Math.round((rgb[1] + (1 - rgb[1]) * lift) * 255)},${Math.round((rgb[2] + (1 - rgb[2]) * lift) * 255)},${a})`;
 
 const GOLD: [number, number, number] = [0.9, 0.77, 0.53];
+const RING_LABEL = { mode: 'Режим', record: 'Запись', loop: 'Петля' };
 const UI_FONT = '"Manrope Variable", Manrope, ui-sans-serif, system-ui, sans-serif';
 
 export class Overlay {
@@ -303,7 +304,7 @@ export class Overlay {
     }
   }
 
-  // Кольцо удержания жеста: заполняется, пока рука держит ✌ или большой палец.
+  // Кольцо удержания жеста: заполняется, пока рука держит ✌, 🤟 или большой палец.
   private ring(r: HoldRing) {
     const c = this.ctx;
     const R = 34;
@@ -321,7 +322,7 @@ export class Overlay {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillStyle = 'rgba(255,255,255,0.9)';
-    c.fillText(r.icon === 'record' ? 'Запись' : 'Режим', r.at.x, r.at.y + R + 16);
+    c.fillText(RING_LABEL[r.icon], r.at.x, r.at.y + R + 16);
     c.restore();
   }
 }

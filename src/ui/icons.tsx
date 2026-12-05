@@ -85,3 +85,15 @@ export const IconCopy = I(
     <path d="M16 8V6a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h2" />
   </>,
 );
+export const IconLoop = I(
+  <>
+    <path d="M4.5 12v-1.5a3.5 3.5 0 0 1 3.5-3.5h11M16 4l3 3-3 3" />
+    <path d="M19.5 12v1.5a3.5 3.5 0 0 1-3.5 3.5H5M8 20l-3-3 3-3" />
+  </>,
+);
+export const IconUndo = I(
+  <>
+    <path d="M9 14 4.5 9.5 9 5" />
+    <path d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3" />
+  </>,
+);

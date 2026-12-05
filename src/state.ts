@@ -1,5 +1,6 @@
 import { effect, signal } from '@preact/signals';
 import type { Mode } from './core/gestures';
+import type { LoopState } from './core/looper';
 import type { NoteNaming } from './core/notes';
 import type { SavedLayout } from './core/strings';
 
@@ -63,6 +64,7 @@ export const selected = signal<number | null>(null);
 export const stringCount = signal(0);
 export const recording = signal<{ state: 'idle' | 'countdown' | 'recording'; count: number; started: number }>({ state: 'idle', count: 0, started: 0 });
 export const lastVideo = signal<{ blob: Blob; url: string; ext: string } | null>(null);
+export const loop = signal<{ state: LoopState; layers: number; start: number; length: number }>({ state: 'empty', layers: 0, start: 0, length: 0 });
 export const song = signal<{ id: string; title: string; index: number; total: number; done: boolean } | null>(null);
 export const toast = signal<{ text: string; action?: string; run?: () => void; id: number } | null>(null);
 export const sounds = signal<{ id: string; name: string; pitched: boolean; root: number }[]>([]);

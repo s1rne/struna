@@ -5,7 +5,7 @@ export interface Vec {
 
 export type InputKind = 'hand' | 'touch' | 'mouse';
 
-export type HandGesture = 'none' | 'victory' | 'thumbs_up' | 'fist' | 'palm' | 'other';
+export type HandGesture = 'none' | 'victory' | 'thumbs_up' | 'rock' | 'fist' | 'palm' | 'other';
 
 export interface HandInput {
   id: string;
