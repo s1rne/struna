@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { SAMPLE_PREFIX, instrumentById } from '../audio/instruments';
 import { PLAY_PUBLISHED, PLAY_URL, isAndroidBrowser } from '../platform';
 import * as S from '../state';
 import { useStage } from './ctx';
-import { IconCamera, IconClose, IconLayouts, IconMore, IconRestart } from './icons';
+import { IconCamera, IconClose, IconLayouts, IconLoop, IconMore, IconPlay, IconRestart, IconStop, IconTrash, IconUndo } from './icons';
 import { LayoutsSheet } from './LayoutsSheet';
 import { Onboarding } from './Onboarding';
 import { Preview } from './Preview';
@@ -105,6 +105,10 @@ function hintText(): string {
   const cam = S.camera.value;
   const hands = cam === 'on';
   if (cam === 'loading') return 'Загружаю распознавание рук…';
+  const loop = S.loop.value.state;
+  if (loop === 'armed') return 'Играйте: петля начнется с первой ноты';
+  if (loop === 'recording') return hands ? 'Покажите 🤟 еще раз, и петля замкнется' : 'Нажмите петлю еще раз, и она замкнется';
+  if (loop === 'overdub') return hands ? 'Играйте поверх петли, 🤟 закончит слой' : 'Играйте поверх петли, нажатие закончит слой';
   if (S.song.value) return S.song.value.done ? 'Получилось! Нажмите ●, чтобы снять ролик' : 'Играйте подсвеченную струну';
   if (S.recording.value.state !== 'idle') return '';
   const count = S.stringCount.value;
@@ -117,6 +121,7 @@ function hintText(): string {
   if (!t.includes('played')) return hands ? 'Проведите пальцем сквозь струну' : 'Коснитесь струны или проведите поперек струн';
   if (!t.includes('resized') && t.includes('played')) return 'В «Сборке» струны растягиваются и меняют ноту';
   if (!t.includes('recorded')) return hands ? 'Покажите 👍 и подержите: начнется запись ролика' : 'Нажмите ●, чтобы снять ролик';
+  if (!t.includes('looped')) return hands ? 'Покажите 🤟 и подержите: сыгранное повторится по кругу' : 'Кнопка петли повторяет сыгранное по кругу';
   return '';
 }
 
@@ -141,6 +146,64 @@ function Toast() {
     <div class={'toast' + (t ? ' show' : '') + (t?.action ? '' : ' plain') + (S.song.value ? ' low' : '')} role="status">
       <span>{t?.text}</span>
       {t?.action && <button onClick={() => t.run?.()}>{t.action}</button>}
+    </div>
+  );
+}
+
+const LOOP_LABEL = {
+  empty: 'Записать петлю',
+  armed: 'Отменить петлю',
+  recording: 'Замкнуть петлю',
+  playing: 'Добавить слой',
+  overdub: 'Закончить слой',
+  stopped: 'Запустить петлю',
+};
+
+const RING = 2 * Math.PI * 23;
+
+function Looper() {
+  const stage = useStage();
+  const l = S.loop.value;
+  const ring = useRef<SVGCircleElement>(null);
+  const moving = l.state === 'recording' || l.state === 'playing' || l.state === 'overdub';
+  useEffect(() => {
+    const el = ring.current;
+    if (!el) return;
+    if (!moving) {
+      el.style.strokeDashoffset = String(RING);
+      return;
+    }
+    let raf = 0;
+    const tick = () => {
+      el.style.strokeDashoffset = String(RING * (1 - stage.looper.phase(performance.now())));
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [moving, l.start, l.length]);
+  const tools = l.layers > 0 && l.state !== 'recording';
+  return (
+    <div class="looper">
+      {tools && (
+        <div class="loop-tools">
+          <button class="mini" onClick={() => stage.loopToggle()} aria-label={l.state === 'stopped' ? 'Запустить петлю' : 'Остановить петлю'}>
+            {l.state === 'stopped' ? <IconPlay /> : <IconStop />}
+          </button>
+          <button class="mini" onClick={() => stage.loopUndo()} aria-label="Убрать последний слой">
+            <IconUndo />
+          </button>
+          <button class="mini" onClick={() => stage.loopClear()} aria-label="Стереть петлю">
+            <IconTrash />
+          </button>
+        </div>
+      )}
+      <button class={'round loop-btn ' + l.state} onClick={() => stage.loopTap()} aria-label={LOOP_LABEL[l.state]}>
+        <svg viewBox="0 0 48 48" class="loop-ring" aria-hidden="true">
+          <circle ref={ring} cx="24" cy="24" r="23" style={{ strokeDasharray: RING, strokeDashoffset: RING }} />
+        </svg>
+        <IconLoop />
+        {l.layers > 1 && <b class="layers">{l.layers}</b>}
+      </button>
     </div>
   );
 }
@@ -180,6 +243,7 @@ export function App() {
       <SongPill />
       <RecState />
       <Hint />
+      <Looper />
       <Dock />
       <Toast />
       {PLAY_PUBLISHED && isAndroidBrowser && (

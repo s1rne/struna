@@ -19,6 +19,7 @@ const WORKER_TIMEOUT_MS = 20000;
 const GESTURES: Record<string, HandGesture> = {
   Victory: 'victory',
   Thumb_Up: 'thumbs_up',
+  ILoveYou: 'rock',
   Closed_Fist: 'fist',
   Open_Palm: 'palm',
   None: 'none',

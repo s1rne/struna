@@ -3,6 +3,7 @@ import { INSTRUMENT_IDS, SAMPLE_HUE, SAMPLE_PREFIX, instrumentById } from './aud
 import { library, playable } from './audio/library';
 import { Gestures, type Mode } from './core/gestures';
 import { LAYOUTS, songLayout } from './core/layouts';
+import { Looper, type LoopNote } from './core/looper';
 import { midiToFreq, noteLabel, noteParts, scaleById, type Tuning } from './core/notes';
 import { decodeLayout, encodeLayout } from './core/share';
 import { SONGS, SongGuide } from './core/songs';
@@ -20,6 +21,7 @@ import { HandTracker } from './vision/tracker';
 
 const HOLD_MODE_MS = 700;
 const HOLD_RECORD_MS = 1000;
+const HOLD_LOOP_MS = 700;
 const TICK_MS = 110;
 // Ступени внутреннего разрешения картинки для автоподстройки под телефон.
 const QUALITY = [1, 0.8, 0.65, 0.5];
@@ -42,6 +44,10 @@ export class Stage {
   readonly gestures: Gestures;
   readonly engine = new AudioEngine();
   readonly tracker = new HandTracker();
+  readonly looper = new Looper(
+    (n) => this.playLoopNote(n),
+    () => this.syncLoop(),
+  );
   private pointer: PointerInput;
   private gl: GLRenderer;
   private overlay: Overlay;
@@ -151,6 +157,7 @@ export class Stage {
     const go = () => this.play(s, vel, pos);
     delayMs > 1 ? setTimeout(go, delayMs) : go();
     const now = performance.now();
+    this.looper.note({ id: s.id, inst: s.inst, freq: this.freqOf(s), vel, pos, pan: this.pan(s) }, now + delayMs);
     this.ripples.push({ at, t0: now + delayMs, rgb: this.rgbOf(s.inst), vel });
     if (S.camera.value !== 'on') haptic('pluck');
     S.tip('played');
@@ -269,6 +276,7 @@ export class Stage {
     this.exitSong(false);
     this.snapshot();
     for (const s of this.strings.alive) this.engine.stop(s.voice);
+    this.looper.clear();
     this.strings.replace(p.build(this.W, this.H, this.tuning, S.settings.value.inst), this.tuning, performance.now());
     this.strumAll();
     this.setMode('play');
@@ -279,6 +287,7 @@ export class Stage {
     this.exitSong(false);
     this.snapshot();
     for (const s of this.strings.alive) this.engine.stop(s.voice);
+    this.looper.clear();
     this.strings.replace(fromSaved(layout, this.W, this.H), this.tuning, performance.now());
     this.strumAll();
     this.setMode('play');
@@ -303,6 +312,7 @@ export class Stage {
     this.exitSong(false);
     this.snapshot();
     for (const s of this.strings.alive) this.engine.stop(s.voice);
+    this.looper.clear();
     this.strings.killAll(performance.now());
     this.setMode('build');
     S.showToast('Все струны убраны', 'Вернуть', () => this.undo());
@@ -311,6 +321,7 @@ export class Stage {
   undo() {
     if (!this.undoSpecs) return;
     for (const s of this.strings.alive) this.engine.stop(s.voice);
+    this.looper.clear();
     this.strings.replace(this.undoSpecs, this.tuning, performance.now());
     this.undoSpecs = null;
     S.toast.value = null;
@@ -356,6 +367,7 @@ export class Stage {
     for (const s of this.strings.alive) this.engine.stop(s.voice);
     // Песня строится на всех нотах подряд, чтобы струны попали точно в мелодию.
     S.patch({ scale: 'chrom' });
+    this.looper.clear();
     this.strings.replace(songLayout(song.notes, S.settings.value.inst, this.W, this.H), this.tuning, performance.now());
     this.guide = new SongGuide(song);
     this.setMode('play');
@@ -372,6 +384,7 @@ export class Stage {
     if (restore && b) {
       for (const s of this.strings.alive) this.engine.stop(s.voice);
       S.patch({ key: b.tuning.key, scale: b.tuning.scale.id });
+      this.looper.clear();
       this.strings.replace(b.specs, this.tuning, performance.now());
     }
   }
@@ -386,6 +399,41 @@ export class Stage {
     const g = this.guide;
     if (!g) return;
     S.song.value = { id: g.song.id, title: g.song.title, index: g.index, total: g.song.notes.length, done: g.done };
+  }
+
+  // ---------- Петля ----------
+
+  loopTap() {
+    void this.initAudio();
+    this.looper.tap(performance.now());
+    haptic('mode');
+  }
+
+  loopToggle() {
+    this.looper.toggle(performance.now());
+  }
+
+  loopUndo() {
+    this.looper.undo(performance.now());
+  }
+
+  loopClear() {
+    this.looper.clear();
+  }
+
+  // Струна, убранная после записи, в петле молчит.
+  private playLoopNote(n: LoopNote) {
+    const s = this.strings.byId(n.id);
+    if (!s || s.dying) return;
+    this.engine.pluck(s.voice, n.inst, n.freq, n.vel, n.pos, n.pan);
+    const at = { x: s.a.x + (s.b.x - s.a.x) * n.pos, y: s.a.y + (s.b.y - s.a.y) * n.pos };
+    this.ripples.push({ at, t0: performance.now(), rgb: this.rgbOf(n.inst), vel: n.vel * 0.7 });
+  }
+
+  private syncLoop() {
+    const l = this.looper;
+    S.loop.value = { state: l.state, layers: l.layerCount, start: l.start, length: l.length };
+    if (l.state === 'playing') S.tip('looped');
   }
 
   // ---------- Ссылки ----------
@@ -408,6 +456,7 @@ export class Stage {
     this.exitSong(false);
     this.snapshot();
     S.patch({ key: d.key, scale: d.scaleId });
+    this.looper.clear();
     this.strings.replace(fromSaved(d.layout, this.W, this.H), this.tuning, performance.now());
     this.setMode('play');
     S.showToast('Инструмент из ссылки загружен', this.undoSpecs?.length ? 'Вернуть свой' : undefined, () => this.undo());
@@ -499,13 +548,13 @@ export class Stage {
     return { scale, ox: (this.W - v.videoWidth * scale) / 2, oy: (this.H - v.videoHeight * scale) / 2 };
   }
 
-  // Жесты удержания: ✌ переключает режим, большой палец вверх запускает запись.
+  // Жесты удержания: ✌ переключает режим, 🤟 ведет петлю, большой палец вверх запускает запись.
   private holdGestures(now: number, hands: HandInput[]): HoldRing[] {
     const rings: HoldRing[] = [];
     const seen = new Set<string>();
     for (const h of hands) {
       if (h.kind !== 'hand' || !h.present || h.grip || !h.landmarks) continue;
-      const g = h.gesture === 'victory' || h.gesture === 'thumbs_up' ? h.gesture : 'none';
+      const g = h.gesture === 'victory' || h.gesture === 'thumbs_up' || h.gesture === 'rock' ? h.gesture : 'none';
       seen.add(h.id);
       let st = this.holds.get(h.id);
       if (!st || st.gesture !== g) {
@@ -514,14 +563,15 @@ export class Stage {
       }
       st.at = h.landmarks[9];
       if (g === 'none' || st.fired) continue;
-      const need = g === 'victory' ? HOLD_MODE_MS : HOLD_RECORD_MS;
+      const need = g === 'victory' ? HOLD_MODE_MS : g === 'rock' ? HOLD_LOOP_MS : HOLD_RECORD_MS;
       const progress = (now - st.since) / need;
       if (progress >= 1) {
         st.fired = true;
         if (g === 'victory') this.setMode(S.mode.value === 'play' ? 'build' : 'play');
+        else if (g === 'rock') this.loopTap();
         else void this.requestRecording();
       } else if (progress > 0.2) {
-        rings.push({ at: { x: st.at.x, y: st.at.y - 70 }, progress, icon: g === 'victory' ? 'mode' : 'record' });
+        rings.push({ at: { x: st.at.x, y: st.at.y - 70 }, progress, icon: g === 'victory' ? 'mode' : g === 'rock' ? 'loop' : 'record' });
       }
     }
     for (const id of this.holds.keys()) if (!seen.has(id)) this.holds.delete(id);
